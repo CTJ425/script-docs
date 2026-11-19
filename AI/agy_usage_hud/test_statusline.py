@@ -1913,6 +1913,10 @@ def build_unit_checks() -> list:
              hud.model_family("Gemini 4 Argon (Medium)") == "gemini-argon"
              and hud.model_family("Gemini 3.6 Flash (High)") == "gemini"
              and hud.model_family("Claude Sonnet 4.6") == "3p"
+             and hud.model_family("Orchestrator (Neon)") == "gemini"
+             and hud.model_family("Gemini 4 Hydrogen (High)") == "gemini"
+             and hud.model_family("Claude Opus 5.5 (Medium)") == "3p"
+             and hud.model_family("GPT-OSS 120B") == "3p"
          )),
         ("UC-53", "normalize_bucket_id normalizes gemini-argon-wtu-weekly to gemini-argon-weekly",
          lambda: (

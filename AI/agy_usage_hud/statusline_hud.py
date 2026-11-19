@@ -507,12 +507,27 @@ def normalize_bucket_id(bucket_id: str) -> str:
     return _ARGON_BUCKET_RE.sub(r"gemini-argon-\1", key)
 
 
+_THIRD_PARTY_MODEL_RE = re.compile(
+    r"claude|anthropic|opus|sonnet|haiku|gpt|openai|\bo[1-9]\b|llama|grok|mistral|deepseek|qwen"
+)
+
+
 def model_family(model_name: str) -> str:
-    """Maps a model name to the quota pool it draws from."""
-    lower = model_name.lower()
+    """Maps a model name to the quota pool it draws from.
+
+    Third-party models (Claude, GPT, ...) are matched explicitly and every
+    other non-empty name falls to the Gemini pool. agy ships Google models
+    under bare codenames that never mention "gemini" (e.g. "Orchestrator
+    (Neon)" since 1.5.10), so keying on the word "gemini" misfiles them.
+    """
+    lower = (model_name or "").strip().lower()
+    if not lower:
+        return THIRD_PARTY_FAMILY
     if "argon" in lower:
         return GEMINI_ARGON_FAMILY
-    return GEMINI_FAMILY if "gemini" in lower else THIRD_PARTY_FAMILY
+    if _THIRD_PARTY_MODEL_RE.search(lower):
+        return THIRD_PARTY_FAMILY
+    return GEMINI_FAMILY
 
 
 def select_bucket(quota: dict, names, family: str, allow_other_family: bool = True):
