@@ -1,6 +1,6 @@
 # Supabase Self-Hosted 自動化部署與配置腳本
 
-> 最後更新：2026-10-12
+> 最後更新：2026-12-01
 
 在 Linux 伺服器／VM 上快速自動化部署與配置 Supabase Self-Hosted (v0.8.0+) 環境的 Shell 腳本。
 
@@ -28,13 +28,18 @@ curl -fsSL https://raw.githubusercontent.com/CTJ425/script-docs/main/script/depl
 # 全預設值一鍵自動安裝 (專案名稱 supabase-app、網域 ivan.lab)
 ./deploy-supabase.sh --yes
 
-# 自訂專案名稱、網域、啟用反向代理與指定擴充模組
+# 自訂專案名稱、網域、啟用 Caddy 反向代理與 RustFS 儲存
 ./deploy-supabase.sh \
   --name my-supabase \
   --domain myapp.example.com \
-  --protocol https \
-  --reverse-proxy y \
-  --overrides kong,s3,caddy \
+  --overrides rustfs,caddy \
+  --yes
+
+# 外網部署 (Cloudflare Tunnel)：只放行 REST 與 Storage API
+./deploy-supabase.sh \
+  --name my-supabase \
+  --domain api.example.com \
+  --public --public-apis rest,storage \
   --yes
 ```
 
@@ -64,7 +69,15 @@ curl -fsSL https://raw.githubusercontent.com/CTJ425/script-docs/main/script/depl
    - 自動將 Compose `name` 修訂為自訂專案名稱，徹底避免同機多 Supabase 實例時 Docker Compose 的命名衝突。
 
 6. **擴充模組整合 (Docker Compose Overrides)**：
-   - 支援官方與社群常用擴充模組：`kong` (Kong API Gateway，取代預設的 Envoy)、`pg15` (Postgres 15 引擎，預設為 PG 17)、`caddy` / `nginx` (HTTPS 反向代理)、`s3` (MinIO S3 儲存)、`rustfs` (高效能儲存)、`logs` (Logflare 日誌增強)。
+   - 支援官方擴充模組：`rustfs`（高效能 S3 相容儲存，官方推薦）、`caddy` / `nginx`（HTTPS 反向代理，啟用時自動聯動 `https://` 與 `80`/`443` Port 檢查）、`pgbouncer`（PgBouncer 連線池，取代預設 Supavisor）、`logs`（Logflare 日誌增強），以及已標記即將棄用的舊模組 `kong`、`pg15`、`s3`（MinIO）。
+   - 啟用模組後會自動補拉取對應映像檔，避免啟動時才下載。
+
+7. **外網部署模式 (`--public`)**：
+   - 一次帶入公開到網際網路所需的設定，詳見下方〈外網部署模式〉。
+   - 不更動亂數產生、Port 推算與容器改名等核心流程，只在其上疊加設定。
+
+8. **資料庫密碼安全檢查 (所有模式)**：
+   - 自訂的 PostgreSQL 密碼若含 URI 保留字元 (`@ : / ? # % [ ]` 或空白) 會直接中止部署，避免 PostgREST 連不上資料庫。
 
 ---
 
@@ -82,25 +95,61 @@ curl -fsSL https://raw.githubusercontent.com/CTJ425/script-docs/main/script/depl
 
 ---
 
+## 🌐 外網部署模式 (Cloudflare Tunnel)
+
+以 `--public` 或互動模式回答「是否部署於外網」為 `y` 啟用。適用於透過 Cloudflare Tunnel 等反向代理，把 Supabase API 公開到網際網路的情境。
+
+| 項目 | 外網模式行為 |
+| :--- | :--- |
+| 通訊協定 / 反向代理 | 未指定時預設 `https` 與反向代理 `y`，對外 URL 不帶 Gateway Port |
+| 使用者註冊 | `DISABLE_SIGNUP=true`（同時擋下 OAuth 首次登入）；需要開放時加 `--allow-signup` |
+| 其他 Auth 設定 | `ENABLE_PHONE_SIGNUP=false`、`ENABLE_ANONYMOUS_USERS=false` |
+| Edge Functions | `FUNCTIONS_VERIFY_JWT=true`，呼叫時必須帶 JWT |
+| Postgres / Pooler | 產生 `docker-compose.public.yml`，以 `ports: !override` 只綁 `127.0.0.1`（Port 號碼不變，已相容 `pgbouncer` 模組） |
+| 密碼 | Studio Dashboard 密碼不可與資料庫密碼相同 |
+| Tunnel 設定 | 在專案目錄產生 `cloudflared-ingress.example.yml`，只放行 `--public-apis` 指定的 API 路徑，其餘回 404 |
+
+**不對外的路徑**：Studio (`/`)、pg-meta (`/pg/`)、MCP (`/mcp`、`/api/mcp`) 不在可選清單內，請從內網 `http://<主機 IP>:<Gateway Port>` 或 SSH 轉發（`ssh -L 8000:localhost:8000 root@<主機>`）管理。
+
+**套用 Tunnel 設定**：把範本中的 ingress 規則合併到 cloudflared 實際讀取的設定檔。systemd 安裝的 cloudflared 通常以 `--config /etc/cloudflared/config.yml` 啟動（以 `systemctl cat cloudflared` 的 `ExecStart` 為準），此時 `~/.cloudflared/config.yml` 不會被讀取。
+
+```bash
+cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate
+systemctl restart cloudflared
+```
+
+**之後開放更多 API**（例如 Storage、Realtime）：修改 ingress 的 `path` 括號清單（如 `^/(rest|storage|realtime)/v1(/|$)`）後重啟 cloudflared，Supabase 不需重建。
+
+> [!WARNING]
+> 同時啟用 `caddy` / `nginx` 模組時，80/443 會對外開放整個 Gateway（含 Studio），cloudflared 路徑白名單無法限制此入口，請另以防火牆限制。
+
+---
+
 ## ⚙️ CLI 參數清單 (CLI Options)
 
 | 參數 | 預設值 | 說明 |
 | :--- | :--- | :--- |
 | `-n, --name <NAME>` | `supabase-app` | 專案名稱（自動正規化為符合 Docker 規範格式） |
-| `-d, --domain <DOMAIN>` | `ivan.lab` | 基礎 Domain 或目標完整網址 |
-| `-p, --protocol <http\|https>` | `http` | 通訊協定 |
+| `-d, --domain <DOMAIN>` | `ivan.lab` | 基礎 Domain（單層如 `ivan.lab` 會自動加上隨機前綴）或目標完整網址 |
+| `--base-domain <DOMAIN>` | - | 明確指定基礎 Domain（強制產生 `<random-ref>.<base-domain>`） |
+| `-p, --protocol <http\|https>` | `http` | 通訊協定（啟用 `caddy` / `nginx` 時預設為 `https`） |
 | `-r, --reverse-proxy <y\|n>` | `n` | 是否預計使用對外反向代理（自動去除對外 URL 特規 Port） |
-| `--port-offset <N>` | - | 專案連號次序偏移量（如 `1` 代表所有 Port $+1$） |
+| `--port-offset <N>` | - | 專案連號次序偏移量（如 `0` 不偏移，`1` 代表所有 Port $+1$） |
 | `--gateway-port <PORT>` | `8000` | 指定 API Gateway HTTP 對外 Port |
 | `--kong-https-port <PORT>` | `8443` | 指定 Kong HTTPS 對外 Port |
 | `--db-port <PORT>` | `5432` | 指定 Postgres Direct 對外 Port |
-| `--pooler-port <PORT>` | `6543` | 指定 Supavisor Pooler Transaction 對外 Port |
-| `--overrides <LIST>` | - | 擴充模組逗號分隔清單（如 `kong,s3,caddy`） |
+| `--pooler-port <PORT>` | `6543` | 指定 Pooler Transaction 對外 Port |
+| `--overrides <LIST>` | - | 擴充模組逗號分隔清單（如 `rustfs,caddy,pgbouncer`） |
 | `--db-password <PASS>` | 自動生成 | 自訂 PostgreSQL 資料庫密碼 |
 | `--dashboard-user <USER>` | `supabase` | 自訂 Studio Dashboard 登入帳號 |
 | `--dashboard-password <PASS>` | 自動生成 | 自訂 Studio Dashboard 登入密碼 |
-| `--minio-user <USER>` | `supa-storage` | 自訂 MinIO/S3 Root 管理員帳號 |
-| `--minio-password <PASS>` | 自動生成 | 自訂 MinIO/S3 Root 管理員密碼 |
+| `--minio-user <USER>` | `supa-storage` | 自訂 MinIO/RustFS Root 管理員帳號 |
+| `--minio-password <PASS>` | 自動生成 | 自訂 MinIO/RustFS Root 管理員密碼 |
+| `--public` | - | 啟用外網部署模式 |
+| `--public-apis <LIST>` | 全部 | 外網放行的 API（`rest,auth,storage,realtime,functions,graphql`），指定時自動啟用 `--public` |
+| `--allow-signup` | 關閉 | 外網模式下仍允許使用者自行註冊（含 OAuth 首次登入） |
+| `--skip-deps` | - | 略過官方 `setup.sh` 的系統套件與 Docker 安裝檢查 |
+| `--ref <TAG\|BRANCH>` | 最新 release | 指定官方 `setup.sh` 下載的 Git Tag 或 Branch |
 | `-y, --yes, --non-interactive` | - | 非互動模式，自動接受預設值與確認 |
 | `-h, --help` | - | 顯示使用說明 |
 
@@ -136,6 +185,7 @@ curl -fsSL https://raw.githubusercontent.com/CTJ425/script-docs/main/script/depl
 | :--- | :--- |
 | **Port 衝突警告** | 檢查是否已有其他服務（例如本地已有 PostgreSQL 佔用 5432 埠）。部署時請選擇開啟 Port 自動偏移或透過 `--port-offset` / `--db-port` 調整。 |
 | **無法訪問 Studio 或 API** | 請確認 DNS 解析或測試機 `/etc/hosts` 已將設定的 Domain 指向該 Linux 宿主機 IP。 |
+| **PostgREST unhealthy，日誌出現 `PGRST000` 與 `socket "@@db/..."`** | 資料庫密碼含 `@` 等 URI 保留字元，PostgREST 解析連線字串失敗。新版腳本會在部署前擋下；既有環境請以官方 `utils/db-passwd.sh` 改成純英數密碼。 |
 | **Docker Compose 衝突** | 腳本已將 `container_name` 改為以專案名稱為前綴。若為手動調整，請確保專案名稱與 `COMPOSE_PROJECT_NAME` 唯一，且專案名稱以英文字母或數字開頭。 |
 
 ---
