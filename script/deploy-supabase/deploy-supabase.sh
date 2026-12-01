@@ -662,11 +662,11 @@ if [ -f docker-compose.yml ]; then
   REALTIME_HOST="realtime-dev.${PROJECT_NAME//_/-}-realtime"
   CONTAINER_SERVICES="studio|envoy|auth|rest|storage|imgproxy|meta|edge-functions|db|pooler|kong|caddy|nginx|analytics|vector|pgbouncer"
   RENAME_FILES=$(grep -rIlE "supabase-(${CONTAINER_SERVICES})|realtime-dev\.supabase-realtime" docker-compose*.yml volumes 2>/dev/null || true)
+  # 刻意不用反斜線續行：腳本被貼上而多出空行時，續行會斷掉，sed 只收到選項而失敗
+  RENAME_SED=(-e "s/realtime-dev\.supabase-realtime/${REALTIME_HOST}/g")
+  RENAME_SED+=(-e "s/supabase-(${CONTAINER_SERVICES})([^a-z0-9-]|$)/${PROJECT_NAME}-\1\2/g")
   for rf in $RENAME_FILES; do
-    sed -i -E \
-      -e "s/realtime-dev\.supabase-realtime/${REALTIME_HOST}/g" \
-      -e "s/supabase-(${CONTAINER_SERVICES})([^a-z0-9-]|$)/${PROJECT_NAME}-\1\2/g" \
-      "$rf"
+    sed -i -E "${RENAME_SED[@]}" "$rf"
   done
 fi
 
