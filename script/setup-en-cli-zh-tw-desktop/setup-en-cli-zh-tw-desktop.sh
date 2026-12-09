@@ -4,7 +4,25 @@ set -euo pipefail
 echo "############################################"
 echo "# 1. 安裝英文語系套件（讓 CLI 訊息能顯示英文）"
 echo "############################################"
-sudo dnf install -y glibc-langpack-en
+if command -v dnf >/dev/null 2>&1; then
+  # Fedora / RHEL family: the English locale ships as its own package.
+  sudo dnf install -y glibc-langpack-en
+elif command -v apt-get >/dev/null 2>&1; then
+  # Debian family: locales are generated from /etc/locale.gen, not installed per language.
+  sudo apt-get update
+  sudo apt-get install -y locales
+  if locale -a 2>/dev/null | grep -qix 'en_US\.utf-\?8'; then
+    echo "en_US.UTF-8 語系已存在，略過產生。"
+  else
+    sudo sed -i 's/^#[[:space:]]*\(en_US\.UTF-8[[:space:]]\+UTF-8\)/\1/' /etc/locale.gen
+    grep -q '^en_US\.UTF-8[[:space:]]\+UTF-8' /etc/locale.gen \
+      || echo 'en_US.UTF-8 UTF-8' | sudo tee -a /etc/locale.gen >/dev/null
+    sudo locale-gen
+  fi
+else
+  echo "錯誤：找不到 dnf 或 apt-get，此腳本只支援 Fedora/RHEL 系與 Debian 系。" >&2
+  exit 1
+fi
 
 echo ""
 echo "############################################"
@@ -78,4 +96,4 @@ cat "$HOME/.config/user-dirs.dirs"
 echo ""
 echo "請【完整登出目前的 GNOME 工作階段】再重新登入一次，"
 echo "讓桌面環境（Nautilus、檔案總管、GTK 對話框）套用新的英文資料夾路徑。"
-echo "登入後打開新的終端機視窗，dnf/ls 等指令訊息應該會是英文，桌面選單維持中文。"
+echo "登入後打開新的終端機視窗，apt/dnf、ls 等指令訊息應該會是英文，桌面選單維持中文。"
