@@ -170,6 +170,15 @@ for (const e of entries.filter((e) => e.frontmatter.status)) {
   check(e.route, pages.get(e.route)?.includes(`data-status="${e.frontmatter.status}"`), e.frontmatter.status);
 }
 
+console.log('\n=== every SOP can be marked step by step');
+for (const e of entries.filter((e) => e.section === 'sops')) {
+  const html = pages.get(e.route) ?? '';
+  const names = (attr) => [...html.matchAll(new RegExp(`\\s${attr}="(\\d+)"`, 'g'))].map((m) => m[1]).join();
+  const steps = names('data-step');
+  const ok = steps.split(',').length >= 3 && steps === names('data-marks');
+  check(`${e.route}  (${steps})`, ok, ok ? '' : 'a step without a button, or no steps found');
+}
+
 console.log('\n=== sitemap, robots and search');
 {
   const file = (f) => (existsSync(join(DIST, f)) ? readFileSync(join(DIST, f), 'utf8') : '');

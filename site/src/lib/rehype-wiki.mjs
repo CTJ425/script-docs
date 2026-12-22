@@ -4,6 +4,7 @@
  *   an image alone in a paragraph     -> a numbered figure that can be enlarged
  *   a step with one image and no code -> text and image side by side when wide
  *   a list of "**label**：text"       -> aligned rows
+ *   a step of a procedure             -> a button to mark it done (StepProgress.astro)
  *
  * A README's "> 最後更新：…" line is dropped: the strip under the title shows it.
  */
@@ -54,6 +55,40 @@ function labelledRows(list) {
   items.forEach((li, i) => (li.children = split[i]));
 }
 
+/**
+ * Ends each step with a button. A step is a numbered h3 in a section of steps, or
+ * all of `執行步驟` when it has none. `事前準備` and `驗證` count when there are steps.
+ */
+function markSteps(tree) {
+  const nodes = tree.children;
+  const at = (levels, from) => {
+    const i = nodes.findIndex((n, j) => j >= from && levels.includes(n.tagName));
+    return i < 0 ? nodes.length : i;
+  };
+  const found = [];
+  let procedure = false;
+  for (let i = at(['h2'], 0); i < nodes.length; i = at(['h2'], i + 1)) {
+    const name = toString(nodes[i]).trim();
+    const end = at(['h2'], i + 1);
+    const numbered = [];
+    if (/步驟$|^安裝$|^維護$/.test(name)) {
+      for (let j = at(['h3'], i); j < end; j = at(['h3'], j + 1)) {
+        if (/^\d+[.、]/.test(toString(nodes[j]))) numbered.push({ heading: nodes[j], end: Math.min(at(['h3'], j + 1), end) });
+      }
+    }
+    if (numbered.length || name === '執行步驟') procedure = true;
+    if (numbered.length) found.push(...numbered);
+    else if (['事前準備', '執行步驟', '驗證'].includes(name)) found.push({ heading: nodes[i], end });
+  }
+  if (!procedure) return;
+  // From the last one, so that the earlier positions stay right.
+  for (const [i, { heading, end }] of [...found.entries()].reverse()) {
+    heading.properties.dataStep = i + 1;
+    const button = el('button', { type: 'button', ariaPressed: 'false', dataMarks: i + 1 }, [text('標記完成')]);
+    nodes.splice(end, 0, el('p', { className: ['mark'], dataPagefindIgnore: '' }, [button]));
+  }
+}
+
 export function rehypeWiki() {
   return async (tree) => {
     const dated = tree.children.findIndex((n) => n.tagName === 'blockquote' && /^\s*最後更新：[\d-]+\s*$/.test(toString(n)));
@@ -66,6 +101,8 @@ export function rehypeWiki() {
       if (inner.length === 1 && inner[0].tagName === 'img') images.push({ img: inner[0], index, parent });
     });
     for (const [i, { img, index, parent }] of images.entries()) parent.children[index] = await figure(img, i + 1);
+
+    markSteps(tree);
 
     // Group each h3 with what follows it, then lay out the groups that qualify.
     const out = [];

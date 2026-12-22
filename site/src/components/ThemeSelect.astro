@@ -1,0 +1,65 @@
+---
+/** One button that steps through light, dark and auto, in place of Starlight's menu. */
+import { Icon } from '@astrojs/starlight/components';
+
+const MODES = [
+  { mode: 'light', label: '淺色', icon: 'sun' },
+  { mode: 'dark', label: '深色', icon: 'moon' },
+  { mode: 'auto', label: '自動', icon: 'laptop' },
+] as const;
+---
+
+<button type="button" class="theme" data-mode="auto">
+  <span class="sr-only">主題：</span>
+  {
+    MODES.map(({ mode, label, icon }) => (
+      <span data-for={mode}>
+        <Icon name={icon} />
+        {label}
+      </span>
+    ))
+  }
+</button>
+
+{/* Inlined so the button never shows the wrong mode first. */}
+<script is:inline>
+  (() => {
+    let mode = null;
+    try {
+      mode = localStorage.getItem('starlight-theme');
+    } catch {}
+    for (const b of document.querySelectorAll('button.theme')) b.dataset.mode = mode || 'auto';
+  })();
+</script>
+
+<script>
+  /** The key Starlight's ThemeProvider reads before the first paint; auto is stored as ''. */
+  const KEY = 'starlight-theme';
+  const NEXT: Record<string, string> = { light: 'dark', dark: 'auto', auto: 'light' };
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('button.theme')];
+  const system = matchMedia('(prefers-color-scheme: light)');
+
+  const apply = (mode: string) => {
+    for (const b of buttons) b.dataset.mode = mode;
+    document.documentElement.dataset.theme = mode === 'auto' ? (system.matches ? 'light' : 'dark') : mode;
+    // The phone's status bar continues the header.
+    const header = document.querySelector('header.header');
+    if (header) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(header).backgroundColor);
+  };
+  apply(buttons[0]?.dataset.mode ?? 'auto');
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      const mode = NEXT[b.dataset.mode ?? 'auto'] ?? 'light';
+      apply(mode);
+      try {
+        localStorage.setItem(KEY, mode === 'auto' ? '' : mode);
+      } catch {}
+    });
+  }
+  system.addEventListener('change', () => {
+    if (buttons[0]?.dataset.mode === 'auto') apply('auto');
+  });
+  addEventListener('storage', (e) => {
+    if (e.key === KEY) apply(e.newValue || 'auto');
+  });
+</script>

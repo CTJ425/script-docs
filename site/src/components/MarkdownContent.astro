@@ -5,6 +5,7 @@
  */
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 import HomeIndex from './HomeIndex.astro';
+import StepProgress from './StepProgress.astro';
 
 const { entry, toc, id } = Astro.locals.starlightRoute;
 const items = (toc?.items ?? []).filter((i) => i.slug !== '_top');
@@ -29,6 +30,7 @@ const source = entry.filePath?.startsWith('src/content/docs/sops/') ? (entry.dat
 <div class="body">
   <div class="text">
     {isHome && <HomeIndex />}
+    <StepProgress />
     <Default><slot /></Default>
     {
       source.length > 0 && (

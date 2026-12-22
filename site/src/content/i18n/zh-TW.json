@@ -1,0 +1,12 @@
+{
+  "pagefind.clear_search": "清除",
+  "pagefind.load_more": "載入更多結果",
+  "pagefind.search_label": "搜尋這個網站",
+  "pagefind.filters_label": "篩選",
+  "pagefind.zero_results": "找不到「[SEARCH_TERM]」",
+  "pagefind.many_results": "「[SEARCH_TERM]」有 [COUNT] 筆結果",
+  "pagefind.one_result": "「[SEARCH_TERM]」有 [COUNT] 筆結果",
+  "pagefind.alt_search": "找不到「[SEARCH_TERM]」，改列出「[DIFFERENT_TERM]」的結果",
+  "pagefind.search_suggestion": "找不到「[SEARCH_TERM]」，可以改試：",
+  "pagefind.searching": "正在搜尋「[SEARCH_TERM]」…"
+}
