@@ -1,6 +1,6 @@
 # ivan note
 
-> 最後更新：2026-11-03
+> 最後更新：2026-12-22
 
 個人技術部落格：記下我做過的事、踩過的坑，以及過程中寫出來的 script 和用過的工具。
 
@@ -83,7 +83,7 @@
 | **Ollama + Open WebUI** | `git clone https://github.com/CTJ425/script-docs.git && cd script-docs/container/ollama && docker compose up -d` |
 
 > [!TIP]
-> 第一次在一台機器上使用時，先跑 `--dry-run` 看它會做什麼，確認無誤再拿掉（支援的有 RHEL 範本封裝、Kubernetes 兩支與 PVE ISO 同步）：
+> 第一次在一台機器上使用時，先跑 `--dry-run` 看它會做什麼，確認無誤再拿掉（支援的有 RHEL 範本封裝、Kubernetes 兩支、PVE ISO 同步與 PVE 反偵測 VM 建立）：
 > ```bash
 > curl -fsSL <上面的網址> | sudo bash -s -- --dry-run
 > ```

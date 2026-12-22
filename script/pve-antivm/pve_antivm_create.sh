@@ -4,7 +4,7 @@
 # 以實體硬體為範本，建立高隱蔽性 Windows 沙箱 VM（涵蓋 CPUID/MSR/SMBIOS/ACPI/Disk/NIC/PCI）
 #
 # 用法:
-#   ./pve_antivm_create.sh [VMID] [VMNAME] [STORAGE] [WIN_ISO] [DISK_GB] [HOSTPCI_DEV]
+#   ./pve_antivm_create.sh [--dry-run] [VMID] [VMNAME] [STORAGE] [WIN_ISO] [DISK_GB] [HOSTPCI_DEV]
 #
 # 範例:
 #   ./pve_antivm_create.sh 9000 Win11-AntiVM local-lvm local:iso/Win11_23H2_x64.iso 64 0000:00:02.1
@@ -15,7 +15,7 @@ set -euo pipefail
 usage() {
     cat << 'EOF'
 用法:
-  ./pve_antivm_create.sh [VMID] [VMNAME] [STORAGE] [WIN_ISO] [DISK_GB] [HOSTPCI_DEV]
+  ./pve_antivm_create.sh [--dry-run] [VMID] [VMNAME] [STORAGE] [WIN_ISO] [DISK_GB] [HOSTPCI_DEV]
 
 參數:
   VMID         VM ID (預設: 9000)
@@ -25,18 +25,39 @@ usage() {
   DISK_GB      系統碟大小 GB (預設: 64)
   HOSTPCI_DEV  GPU Passthrough / SR-IOV VF 裝置或 mapping (預設: 空)
 
+選項:
+  --dry-run    只印出會寫入的 Host 設定與 qm 指令，不變更系統
+  -h, --help   顯示本說明
+
 環境變數:
   RAM_MB       記憶體大小 MB (預設: 16384)
   CPU_CORES    CPU 核心數 (預設: 8)
   PROFILE_IDX  指定硬體範本 0~3 (預設: 隨機抽樣)
-  STRICT_NO_HV 設為 1 時強制附加 -cpu 'host,kvm=off,-hypervisor,phys-bits=host' (預設: 0)
+  STRICT_NO_HV 設為 1 時強制附加 -cpu 'host,kvm=off,-hypervisor,host-phys-bits=true' (預設: 0)
 EOF
 }
 
-if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-    usage
-    exit 0
-fi
+DRY_RUN=0
+POSITIONAL=()
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help) usage; exit 0 ;;
+        --dry-run) DRY_RUN=1 ;;
+        -*) echo "[!] 未知選項：$arg" >&2; usage >&2; exit 2 ;;
+        *) POSITIONAL+=("$arg") ;;
+    esac
+done
+set -- "${POSITIONAL[@]}"
+
+# 執行指令；--dry-run 時只印出。印到 fd 3，呼叫端把 stdout 導向 /dev/null 時仍看得到
+exec 3>&1
+run() {
+    if [[ "$DRY_RUN" == "1" ]]; then
+        { printf '[dry-run]'; printf ' %q' "$@"; printf '\n'; } >&3
+    else
+        "$@" 3>&-
+    fi
+}
 
 # --- 0. 自動偵測預設儲存區 ---
 detect_default_storage() {
@@ -63,8 +84,19 @@ STRICT_NO_HV=${STRICT_NO_HV:-0}                  # 設為 1 時額外移除所�
 
 # --- 2. Host 層級 Anti-VM 環境檢查與自動配置 ---
 ensure_host_antivm_env() {
-    mkdir -p /etc/pve/virtual-guest
     local cpu_conf="/etc/pve/virtual-guest/cpu-models.conf"
+    if [[ "$DRY_RUN" == "1" ]]; then
+        if ! grep -q "cpu-model: hiddenvmcpu" "$cpu_conf" 2>/dev/null; then
+            echo "[dry-run] 附加 hiddenvmcpu 與 hiddenvmcpu-strict 到 $cpu_conf (全叢集共用)"
+        fi
+        echo "[dry-run] 設定 KVM ignore_msrs=1、report_ignored_msrs=0 (影響本機所有 VM)"
+        if [[ ! -f /etc/modprobe.d/kvm-antivm.conf ]]; then
+            echo "[dry-run] 建立 /etc/modprobe.d/kvm-antivm.conf"
+        fi
+        return
+    fi
+
+    mkdir -p /etc/pve/virtual-guest
     if ! grep -q "cpu-model: hiddenvmcpu" "$cpu_conf" 2>/dev/null; then
         echo "[*] 建立 $cpu_conf (custom-hiddenvmcpu)..."
         cat << 'CPUEOF' >> "$cpu_conf"
@@ -128,7 +160,7 @@ IFS='|' read -r mfr product version board_mfr board_product oui serial_prefix ch
     bios_vendor bios_ver bios_date acpi_oem acpi_table ram_mfr ram_part ram_speed disk_model cdrom_model \
     <<< "${TEMPLATES[$RAND_IDX]}"
 
-HOST_CPU_MODEL=$(lscpu | awk -F: '/Model name/ {gsub(/^[ \t]+/, "", $2); print $2; exit}')
+HOST_CPU_MODEL=$(LC_ALL=C lscpu | awk -F: '/Model name/ {gsub(/^[ \t]+/, "", $2); print $2; exit}')
 [[ -z "$HOST_CPU_MODEL" ]] && HOST_CPU_MODEL="13th Gen Intel(R) Core(TM) i7-13700K"
 
 VM_UUID=$(cat /proc/sys/kernel/random/uuid)
@@ -151,12 +183,12 @@ echo "======================================================================"
 
 # --- 5. 建立虛擬機與去虛擬化基礎設定 ---
 # 關鍵反偵測設計:
-#   1. --cpu custom-hiddenvmcpu : 整合 hidden=1 (kvm=off)、-hypervisor、hv-vendor-id=GenuineIntel 與物理位元數
+#   1. --cpu custom-hiddenvmcpu : 整合 hidden=1 (kvm=off) 與 Host 物理位元數；保留 hypervisor bit 與 hv_*，供 Intel SR-IOV VF 驅動使用
 #   2. --balloon 0              : 移除 virtio-balloon-pci (VEN_1AF4)
 #   3. --agent 0                : 移除 virtio-serial 與 org.qemu.guest_agent.0 通道
 #   4. --sata0 (AHCI)           : 使用原生 Intel ICH9 AHCI 控制器，避免 Red Hat VirtIO SCSI PCI 控制器與驅動
 #   5. --net0 e1000e            : 使用原生 Intel 82574L 網卡 + 實體大廠 MAC OUI (避開 Proxmox BC:24:11)
-qm create "$VMID" \
+run qm create "$VMID" \
     --name "$VMNAME" \
     --memory "$RAM_MB" \
     --balloon 0 \
@@ -174,28 +206,28 @@ qm create "$VMID" \
     --net0 "e1000e,bridge=vmbr0,firewall=1,macaddr=${RAND_MAC}"
 
 # 移除預設產生的 vmgenid (避免在 Windows ACPI 暴露 QEMUVGID / VEN_QEMU)
-qm set "$VMID" --delete vmgenid >/dev/null 2>&1 || true
+run qm set "$VMID" --delete vmgenid >/dev/null 2>&1 || true
 
 # 掛載 Windows 安裝 ISO (ide2) 與 Anti-VM 驗證工具 ISO (ide0)
 if [[ -f /var/lib/vz/template/iso/antivm-tools.iso ]]; then
-    qm set "$VMID" --ide0 "local:iso/antivm-tools.iso,media=cdrom"
+    run qm set "$VMID" --ide0 "local:iso/antivm-tools.iso,media=cdrom"
 fi
 
 if [[ -n "$ISO" ]]; then
-    qm set "$VMID" --ide2 "${ISO},media=cdrom"
-    qm set "$VMID" --boot order="sata0;ide2"
+    run qm set "$VMID" --ide2 "${ISO},media=cdrom"
+    run qm set "$VMID" --boot order="sata0;ide2"
 else
-    qm set "$VMID" --boot order="sata0"
+    run qm set "$VMID" --boot order="sata0"
     echo "[!] 未提供安裝 ISO，後續可執行：qm set $VMID --ide2 <storage>:iso/<win.iso>,media=cdrom"
 fi
 
 # 選用掛載 GPU Passthrough / Intel SR-IOV VF
 if [[ -n "$PCI_DEV" ]]; then
-    qm set "$VMID" --hostpci0 "${PCI_DEV},pcie=1"
+    run qm set "$VMID" --hostpci0 "${PCI_DEV},pcie=1"
 fi
 
 # --- 6. SMBIOS Type 1（系統）：base64 編碼，保留空白與逗號 ---
-qm set "$VMID" --smbios1 \
+run qm set "$VMID" --smbios1 \
 "uuid=${VM_UUID},manufacturer=$(b64 "$mfr"),product=$(b64 "$product"),version=$(b64 "$version"),serial=$(b64 "$SYS_SERIAL"),sku=$(b64 "SKU-${SYS_SERIAL}"),family=$(b64 "$product"),base64=1"
 
 # --- 7. 進階 QEMU Args (ACPI 表頭偽裝 + 磁碟/光碟機型號覆寫 + SMBIOS Type 0/2/3/4/11/17) ---
@@ -209,10 +241,15 @@ QEMU_ARGS="$QEMU_ARGS -smbios 'type=11,value=Default string'"
 QEMU_ARGS="$QEMU_ARGS -smbios 'type=17,loc_pfx=DDR4_A2,bank=BANK 0,manufacturer=$(qesc "$ram_mfr"),serial=$(qesc "$RAM_SERIAL"),asset=9876543210,part=$(qesc "$ram_part"),speed=${ram_speed}'"
 
 if [[ "$STRICT_NO_HV" == "1" ]]; then
-    QEMU_ARGS="$QEMU_ARGS -cpu 'host,kvm=off,-hypervisor,phys-bits=host'"
+    QEMU_ARGS="$QEMU_ARGS -cpu 'host,kvm=off,-hypervisor,host-phys-bits=true'"
 fi
 
-qm set "$VMID" --args "$QEMU_ARGS"
+run qm set "$VMID" --args "$QEMU_ARGS"
+
+if [[ "$DRY_RUN" == "1" ]]; then
+    echo "[dry-run] 未變更任何設定。序號、UUID 與 MAC 為隨機產生，實際執行時會不同。"
+    exit 0
+fi
 
 echo "======================================================================"
 echo " [OK] VM $VMID ($VMNAME) 建立完成！"

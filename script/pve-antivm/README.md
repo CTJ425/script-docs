@@ -1,6 +1,6 @@
 # Proxmox VE 客製化 CPU 與反偵測 Windows 虛擬機（Anti-VM）
 
-> 最後更新：2026-10-22
+> 最後更新：2026-12-22
 
 在 Proxmox VE 上建立可繞過常見沙箱、反作弊與虛擬化檢測的 Windows 11 虛擬機。
 內容涵蓋兩個核心部分：**Host 層級的客製化 CPU 模型設定（`/etc/pve/virtual-guest/cpu-models.conf`）與 MSR 防護**，以及**以真實消費級硬體為範本的一鍵建機腳本（`pve_antivm_create.sh`）**，同時兼顧 Intel 第 12~14 代 UHD 770 SR-IOV iGPU VF 驅動的相容性。
@@ -113,10 +113,23 @@ chmod +x /root/pve_antivm_create.sh
 # 查看參數說明
 /root/pve_antivm_create.sh --help
 
+# 預演：只印出會寫入的 Host 設定與 qm 指令，不變更系統
+/root/pve_antivm_create.sh --dry-run 9000 Win11-AntiVM local-lvm
+
 # 建立範例：VMID 9000、儲存區 local-lvm、64GB 系統碟、直通 Intel iGPU VF (0000:00:02.1 或 mapping=igpu-vf1)
 /root/pve_antivm_create.sh 9000 Win11-AntiVM local-lvm \
   local:iso/Win11_23H2_x64.iso 64 mapping=igpu-vf1
 ```
+
+> [!IMPORTANT]
+> 腳本除了建立 VM，還會變更 Host：在 `/etc/pve/virtual-guest/cpu-models.conf` 附加 CPU 模型（全叢集共用），並啟用 KVM `ignore_msrs=1`（影響這台節點上的所有 VM，且寫入 `/etc/modprobe.d/kvm-antivm.conf`，重開機後仍有效）。
+
+#### 選項
+
+| 選項 | 說明 |
+| :--- | :--- |
+| `--dry-run` | 只印出會寫入的 Host 設定與 `qm` 指令，不變更系統。 |
+| `-h`, `--help` | 顯示參數說明。 |
 
 #### 位置參數
 
@@ -136,7 +149,7 @@ chmod +x /root/pve_antivm_create.sh
 | `RAM_MB` | `16384` | 記憶體大小（MB），建議 `>= 8192`。 |
 | `CPU_CORES` | `8` | CPU 核心數，建議 `>= 4`。 |
 | `PROFILE_IDX` | 隨機 (`0`~`3`) | 指定固定硬體範本索引（`0`~`3`）。 |
-| `STRICT_NO_HV` | `0` | 設為 `1` 時會在 `args` 末尾強制附加 `-cpu 'host,kvm=off,-hypervisor,phys-bits=host'`。 |
+| `STRICT_NO_HV` | `0` | 設為 `1` 時會在 `args` 末尾強制附加 `-cpu 'host,kvm=off,-hypervisor,host-phys-bits=true'`。 |
 
 ---
 
