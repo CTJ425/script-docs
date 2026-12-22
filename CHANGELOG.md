@@ -5,6 +5,23 @@
 
 ---
 
+## 未發布
+
+### 重大變更
+
+#### site
+- **網站從個人部落格改為工程 Wiki**：前端換成 Astro Starlight，內容分成 SOP、原廠手冊、腳本與筆記四區，側邊欄依資料夾自動產生。
+- **網址搬移**：`/posts/` 與 `/tools/` 底下的頁面移到 `/notes/`，舊網址會自動轉址。腳本的網址不變，只有 `/scripts/apollo-windows-vm/` 移到 `/sops/proxmox/apollo-windows-vm/`。
+- **移除 RSS、標籤頁與關於頁**。
+
+### 新功能
+
+#### sops
+- **SOP 有固定格式**：每份都標明適用版本、驗證狀態與來源，並包含驗證與復原步驟。
+- **從 `k8s_install` 拆出七份 Kubernetes SOP**：MetalLB、Gateway API、TrueNAS CSI、KubeVirt、加入 Worker、多 Control Plane 與 etcd 備份。
+
+---
+
 ## 1.3.0 (2026-09-04)
 
 ### 新功能
