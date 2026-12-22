@@ -11,5 +11,5 @@ Task: find a procedure, check that its versions and status fit, run it, and undo
 Content: SOPs, condensed manuals, script READMEs and notes, all markdown from the repository.
 Constraint: Starlight stays the base; light and dark are both required.
 
-Unresolved: the visual direction and typography are under discussion with the author
-(2026-12-22). `site/DESIGN.md` describes what is shipped now.
+Direction: the vendor-manual binder (原廠手冊架), chosen by the author on 2026-12-22 and
+recorded in `site/DESIGN.md`. Read mostly on a phone or tablet; images are expected.

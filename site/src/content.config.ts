@@ -82,7 +82,7 @@ const repository: Loader = {
           data = parsed.data;
         }
         const { updated, date, ...rest } = data;
-        await add(e.id, e.filePath, { ...rest, lastUpdated: updated ? new Date(updated as string) : false, editUrl: editUrl(e.file) }, e.body);
+        await add(e.id, e.filePath, { ...rest, sidebar: e.sidebar, lastUpdated: updated ? new Date(updated as string) : false, editUrl: editUrl(e.file) }, e.body);
       }
 
       const { name, tagline } = siteIdentity();

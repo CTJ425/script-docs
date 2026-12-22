@@ -1,0 +1,29 @@
+---
+/** The home page's lists: every SOP by domain, and what changed last. Both are derived. */
+import { getCollection } from 'astro:content';
+import { groupLabel, placeOf } from '../lib/sections.mjs';
+import EntryList from './EntryList.astro';
+
+const docs = (await getCollection('docs')).filter((d) => placeOf(d.filePath!).section);
+const sops = docs.filter((d) => placeOf(d.filePath!).section!.dir === 'sops');
+const groups = [...new Set(sops.map((d) => placeOf(d.filePath!).group))].sort((a, b) => a.localeCompare(b));
+const time = (d: (typeof docs)[number]) => (d.data.lastUpdated instanceof Date ? d.data.lastUpdated.getTime() : 0);
+const recent = [...docs].sort((a, b) => time(b) - time(a) || a.id.localeCompare(b.id)).slice(0, 8);
+---
+
+<div class="home" data-pagefind-ignore>
+  <div>
+    {
+      groups.map((group) => (
+        <section>
+          <h2>{groupLabel(group)} SOP</h2>
+          <EntryList entries={sops.filter((d) => placeOf(d.filePath!).group === group)} />
+        </section>
+      ))
+    }
+  </div>
+  <section>
+    <h2>最近更新</h2>
+    <EntryList entries={recent} dated />
+  </section>
+</div>

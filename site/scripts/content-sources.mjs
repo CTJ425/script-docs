@@ -265,13 +265,16 @@ export function loadMarkdownSources(root = REPO_ROOT) {
  */
 export function loadEntries() {
   const at = (id, path) => ({ id, route: `/${id}/`, filePath: `src/content/docs/${path}.md` });
+  /** The sidebar drops a trailing （…）, which qualifies the title but makes it wrap. */
+  const label = (title) => String(title).replace(/（[^（）]*）\s*$/, '');
   return [
-    ...loadMarkdownSources().map((p) => ({ ...p, ...at(p.id, p.id) })),
+    ...loadMarkdownSources().map((p) => ({ ...p, ...at(p.id, p.id), sidebar: { label: label(p.frontmatter.title) } })),
     ...loadScriptSources().map((s) => ({
       section: 'scripts',
       file: s.file,
       ...at(`scripts/${s.slug}`, `scripts/${s.category}/${s.slug}`),
-      frontmatter: { title: s.title, description: s.summary, updated: s.updated, tags: s.tags, sidebar: { order: s.order || undefined } },
+      frontmatter: { title: s.title, description: s.summary, updated: s.updated, tags: s.tags },
+      sidebar: { label: label(s.title), order: s.order || undefined },
       // The H1 is the page title, which the page prints itself.
       body: s.body.replace(/^#\s+.*\r?\n/, ''),
     })),

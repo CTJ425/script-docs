@@ -1,0 +1,128 @@
+---
+/**
+ * The page body: tabs under the cover on a phone or tablet, a contents list
+ * beside the text on a wide screen, and the enlarged view of an image.
+ */
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import HomeIndex from './HomeIndex.astro';
+
+const { entry, toc, id } = Astro.locals.starlightRoute;
+const items = (toc?.items ?? []).filter((i) => i.slug !== '_top');
+const isHome = id === '' || id === 'index';
+
+/** The SOP headings are fixed, so a tab can use a short form. */
+const TAB: Record<string, string> = { 適用範圍: '範圍', 適用版本: '版本', 事前準備: '準備', 執行步驟: '步驟' };
+
+// A manual lists its sources in the text.
+const source = entry.filePath?.startsWith('src/content/docs/sops/') ? (entry.data.source ?? []) : [];
+---
+
+{
+  items.length > 1 && (
+    <nav class="tabs" aria-label="段落" data-pagefind-ignore>
+      {items.map((i) => (
+        <a href={`#${i.slug}`}>{TAB[i.text] ?? i.text}</a>
+      ))}
+    </nav>
+  )
+}
+<div class="body">
+  <div class="text">
+    {isHome && <HomeIndex />}
+    <Default><slot /></Default>
+    {
+      source.length > 0 && (
+        <section class="sources">
+          <h2>原廠文件</h2>
+          <ul>
+            {source.map((s) => (
+              <li>
+                <a href={s.url}>{s.title}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+  {
+    items.length > 1 && (
+      <nav class="contents" aria-label="本頁內容" data-pagefind-ignore>
+        {items.map((i) => (
+          <>
+            <a href={`#${i.slug}`}>{i.text}</a>
+            {i.children.map((c) => (
+              <a href={`#${c.slug}`} class="sub">
+                {c.text}
+              </a>
+            ))}
+          </>
+        ))}
+      </nav>
+    )
+  }
+</div>
+<dialog class="enlarged" aria-label="放大的圖片">
+  <form method="dialog"><button>關閉</button></form>
+  <div><img alt="" /></div>
+</dialog>
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.tabs a, .contents a')];
+  const targets = [...new Set(links.map((a) => decodeURIComponent(a.hash.slice(1))))]
+    .map((id) => document.getElementById(id))
+    .filter((el) => el !== null);
+
+  /** Marks the section being read, and keeps its tab in view. */
+  const mark = () => {
+    const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 24;
+    const atEnd = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    const passed = targets.filter((el) => el.getBoundingClientRect().top <= top);
+    const current = atEnd ? targets.at(-1) : (passed.at(-1) ?? targets[0]);
+    // The tabs hold only the h2s: fall back to the last one passed.
+    const tabs = links.filter((a) => a.closest('.tabs'));
+    const ids = (atEnd ? targets : passed).map((el) => el.id);
+    const tab = tabs.filter((a) => ids.includes(decodeURIComponent(a.hash.slice(1)))).at(-1) ?? tabs[0];
+    for (const a of links) {
+      const on = a.closest('.tabs') ? a === tab : decodeURIComponent(a.hash.slice(1)) === current?.id;
+      if (on === a.hasAttribute('aria-current')) continue;
+      a.toggleAttribute('aria-current', on);
+      if (on) a.setAttribute('aria-current', 'true');
+      const row = a.closest<HTMLElement>('.tabs');
+      if (on && row) row.scrollLeft = a.offsetLeft - (row.clientWidth - a.offsetWidth) / 2;
+    }
+  };
+  if (targets.length) {
+    let queued = false;
+    addEventListener(
+      'scroll',
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          mark();
+        });
+      },
+      { passive: true }
+    );
+    mark();
+  }
+
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.enlarged');
+  const large = dialog?.querySelector('img');
+  for (const button of document.querySelectorAll('.zoom')) {
+    button.addEventListener('click', () => {
+      const img = button.querySelector('img');
+      if (!dialog || !large || !img) return;
+      large.src = img.src;
+      large.alt = img.alt;
+      large.width = img.width;
+      large.style.setProperty('--natural', `${img.getAttribute('width')}px`);
+      dialog.showModal();
+    });
+  }
+  dialog?.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+</script>
