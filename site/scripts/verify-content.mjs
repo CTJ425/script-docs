@@ -9,7 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { REPO_ROOT, REVISION_LINE, fences, loadProcedureSources, loadScriptSources, siteIdentity } from './content-sources.mjs';
+import { REPO_ROOT, REVISION_LINE, fences, loadMarkdownSources, loadScriptSources, siteIdentity } from './content-sources.mjs';
 
 let failures = 0;
 const check = (label, pass, detail = '') => {
@@ -56,8 +56,8 @@ const TEMPLATE = {
 const SHELL = /^(bash|sh|shell|zsh|powershell|ps1)$/;
 const PRIVATE_IP = /\b(10\.\d+|172\.(1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+\b/;
 
-console.log('\n=== SOPs and manuals');
-for (const p of loadProcedureSources()) {
+console.log('\n=== SOPs, manuals and notes');
+for (const p of loadMarkdownSources()) {
   const src = read(p.file);
   const prose = p.body.replace(/^(`{3,}|~{3,})[\s\S]*?^\1\s*$/gm, '');
   check(`${p.file}: the body has no H1 (the title is in the frontmatter)`, !/^#\s+\S/m.test(prose));
@@ -66,11 +66,13 @@ for (const p of loadProcedureSources()) {
   const want = TEMPLATE[p.section];
   // A manual may have both 安裝 and 維護, which count as one place in the order.
   const got = p.section === 'manuals' ? h2.filter((h, i) => !(h === '維護' && h2[i - 1] === '安裝')) : h2;
-  check(
-    `${p.file}: has the template's H2 headings, in order`,
-    want.every((w, i) => (w instanceof RegExp ? w.test(got[i] ?? '') : w === got[i])),
-    h2.join(' / ')
-  );
+  if (want) {
+    check(
+      `${p.file}: has the template's H2 headings, in order`,
+      want.every((w, i) => (w instanceof RegExp ? w.test(got[i] ?? '') : w === got[i])),
+      h2.join(' / ')
+    );
+  }
 
   for (const f of fences(p.body).filter((b) => SHELL.test(b.lang))) {
     const bad = f.code.split('\n').find((l) => /^(\$|PS [^>]*>)\s/.test(l));

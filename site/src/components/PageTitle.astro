@@ -2,13 +2,16 @@
 /**
  * The page title, followed on SOPs and manuals by what a reader checks before
  * running anything: status, versions, when it was last run, and its sources.
+ * A tool note says whether the tool is still in use.
  */
 import Default from '@astrojs/starlight/components/PageTitle.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 const STATUS = { draft: '草稿', verified: '已驗證', deprecated: '已淘汰' } as const;
 
-const { status, appliesTo, verified, source } = Astro.locals.starlightRoute.entry.data;
+const USAGE = { using: '使用中', tried: '試過', dropped: '已淘汰' } as const;
+
+const { status, appliesTo, verified, source, usage, url } = Astro.locals.starlightRoute.entry.data;
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 ---
 
@@ -36,6 +39,24 @@ const isoDate = (d: Date) => d.toISOString().slice(0, 10);
             {source.map((s) => (
               <a href={s.url}>{s.title}</a>
             ))}
+          </dd>
+        </div>
+      )}
+    </dl>
+  )
+}
+{
+  usage && (
+    <dl class="facts not-content">
+      <div>
+        <dt>使用狀態</dt>
+        <dd data-usage={usage}>{USAGE[usage]}</dd>
+      </div>
+      {url && (
+        <div>
+          <dt>官方網站</dt>
+          <dd>
+            <a href={url}>{new URL(url).hostname}</a>
           </dd>
         </div>
       )}
@@ -74,7 +95,8 @@ const isoDate = (d: Date) => d.toISOString().slice(0, 10);
   dd a:hover {
     color: var(--sl-color-white);
   }
-  dd[data-status] {
+  dd[data-status],
+  dd[data-usage] {
     font-weight: 600;
   }
 </style>

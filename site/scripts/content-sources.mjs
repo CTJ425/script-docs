@@ -7,6 +7,7 @@
  *
  *   sops/<domain>/<slug>.md          procedures       (frontmatter)
  *   manuals/<product>/<slug>.md      vendor manuals   (frontmatter)
+ *   notes/[<group>/]<slug>.md        notes            (frontmatter)
  *   <category>/<project>/README.md   scripts          (no frontmatter)
  *   pages/home.md                    the home page    (frontmatter)
  *
@@ -18,7 +19,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
-import { PROCEDURE_DIRS } from '../src/lib/sections.mjs';
+import { MARKDOWN_DIRS } from '../src/lib/sections.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const SITE_ROOT = resolve(here, '..');
@@ -39,11 +40,8 @@ const IGNORED = new Set([
   'portal_preview',
   'node_modules',
   'dist',
-  'posts',
-  'tools',
   'pages',
-  'notes',
-  ...PROCEDURE_DIRS,
+  ...MARKDOWN_DIRS,
 ]);
 
 /**
@@ -235,8 +233,8 @@ export const IMAGE_FILE = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
-/** Every SOP and manual: `<section>/<group>/<slug>.md`. */
-export function loadProcedureSources(root = REPO_ROOT) {
+/** Every SOP, manual and note: `<section>/<group>/<slug>.md`. A note may leave out the group. */
+export function loadMarkdownSources(root = REPO_ROOT) {
   const found = [];
   const walk = (rel) => {
     for (const e of readdirSync(join(root, rel), { withFileTypes: true })) {
@@ -246,15 +244,17 @@ export function loadProcedureSources(root = REPO_ROOT) {
       } else if (e.name.endsWith('.md')) found.push(path);
     }
   };
-  for (const section of PROCEDURE_DIRS) if (existsSync(join(root, section))) walk(section);
+  for (const section of MARKDOWN_DIRS) if (existsSync(join(root, section))) walk(section);
 
   return found.sort().map((file) => {
-    const [section, group, name, ...rest] = file.replace(/\.md$/, '').split('/');
-    if (rest.length || !name || !SLUG.test(group) || !SLUG.test(name)) {
+    const id = file.replace(/\.md$/, '');
+    const [section, ...path] = id.split('/');
+    const grouped = path.length === 2 || (section === 'notes' && path.length === 1);
+    if (!grouped || !path.every((p) => SLUG.test(p))) {
       throw new Error(`[content] ${file}: expected ${section}/<group>/<slug>.md, lowercase letters, digits and hyphens`);
     }
     const { frontmatter, content } = parseFrontmatter(readFileSync(join(root, file), 'utf8'));
-    return { section, file, id: `${section}/${group}/${name}`, frontmatter, body: content };
+    return { section, file, id, frontmatter, body: content };
   });
 }
 
@@ -266,7 +266,7 @@ export function loadProcedureSources(root = REPO_ROOT) {
 export function loadEntries() {
   const at = (id, path) => ({ id, route: `/${id}/`, filePath: `src/content/docs/${path}.md` });
   return [
-    ...loadProcedureSources().map((p) => ({ ...p, ...at(p.id, p.id) })),
+    ...loadMarkdownSources().map((p) => ({ ...p, ...at(p.id, p.id) })),
     ...loadScriptSources().map((s) => ({
       section: 'scripts',
       file: s.file,
@@ -308,7 +308,7 @@ export function fences(md) {
 export const HOME = { file: 'pages/home.md', filePath: 'src/content/docs/index.md' };
 
 /** Folders whose images are published. */
-export const mediaDirs = () => [...PROCEDURE_DIRS, ...findScriptDirs()].filter((d) => existsSync(join(REPO_ROOT, d)));
+export const mediaDirs = () => [...MARKDOWN_DIRS, ...findScriptDirs()].filter((d) => existsSync(join(REPO_ROOT, d)));
 
 /* ------------------------------------------------------------------ */
 

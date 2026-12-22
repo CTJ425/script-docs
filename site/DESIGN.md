@@ -48,11 +48,13 @@ Overrides live in two files: `src/styles/theme.css` (tokens) and
 
 - **Facts list** (SOPs and manuals): `狀態`, `適用版本`, `最後驗證`, `原廠文件`, in that order.
   Status is always a word, never colour alone.
+- **Tool facts** (`notes/tools/`): `使用狀態` and `官方網站`, in the same list style.
 - **Status alert**: `草稿` uses the caution alert and `已淘汰` the danger alert. `已驗證` has none.
 - **Code block**: shows and copies exactly what the file says. Comments are kept and no
   file name is inferred.
 - **Section list** (`/sops/`, `/scripts/`): pages grouped by folder, with their descriptions.
-  It is left out of the search index.
+  Pages directly under a section come first,
+  without a heading. It is left out of the search index.
 
 ## Do's and Don'ts
 

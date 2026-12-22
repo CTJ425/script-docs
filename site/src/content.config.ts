@@ -7,7 +7,7 @@ import { join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { HOME, REPO_ROOT, SITE_ROOT, loadEntries, repoInfo, siteIdentity } from '../scripts/content-sources.mjs';
-import { PROCEDURE_DIRS } from './lib/sections.mjs';
+import { MARKDOWN_DIRS } from './lib/sections.mjs';
 
 const tags = z.array(z.string().trim().min(1).toLowerCase()).default([]);
 const source = z.object({ title: z.string().min(1), url: z.url() });
@@ -30,6 +30,23 @@ const procedure = z
   .refine((p) => p.status !== 'verified' || p.verified, { path: ['verified'], message: 'required when status is verified' });
 
 const manual = procedure.refine((p) => p.source.length > 0, { path: ['source'], message: 'a manual names the vendor documents it condenses' });
+
+const USAGE = z.enum(['using', 'tried', 'dropped']);
+
+const note = z.strictObject({
+  title: z.string().min(1),
+  description: z.string().min(1),
+  /** First published. */
+  date: z.coerce.date().optional(),
+  updated: z.coerce.date(),
+  tags,
+});
+
+/** A note about a tool also says whether the author still uses it. */
+const tool = note.extend({ usage: USAGE, url: z.url().optional() });
+
+const schemaFor = (e: { section: string; file: string }) =>
+  e.section === 'manuals' ? manual : e.section === 'sops' ? procedure : e.file.startsWith('notes/tools/') ? tool : note;
 
 /**
  * One collection over files that live outside site/, read in place.
@@ -59,12 +76,12 @@ const repository: Loader = {
 
       for (const e of entries) {
         let data: Record<string, unknown> = e.frontmatter;
-        if (PROCEDURE_DIRS.includes(e.section)) {
-          const parsed = (e.section === 'manuals' ? manual : procedure).safeParse(data);
+        if (MARKDOWN_DIRS.includes(e.section)) {
+          const parsed = schemaFor(e).safeParse(data);
           if (!parsed.success) throw new Error(`[content] ${e.file}: frontmatter\n${z.prettifyError(parsed.error)}`);
           data = parsed.data;
         }
-        const { updated, ...rest } = data;
+        const { updated, date, ...rest } = data;
         await add(e.id, e.filePath, { ...rest, lastUpdated: updated ? new Date(updated as string) : false, editUrl: editUrl(e.file) }, e.body);
       }
 
@@ -101,6 +118,8 @@ export const collections = {
         appliesTo: z.array(z.string()).optional(),
         verified: z.date().optional(),
         source: z.array(source).optional(),
+        usage: USAGE.optional(),
+        url: z.url().optional(),
         tags,
       }),
     }),

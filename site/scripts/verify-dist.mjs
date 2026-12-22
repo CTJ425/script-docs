@@ -66,6 +66,14 @@ console.log('\n=== every route exists');
   check('and no others', extra.length === 0, extra.join(', '));
 }
 
+console.log('\n=== old URLs still lead somewhere');
+for (const line of readFileSync(join(DIST, '_redirects'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'))) {
+  const [from, to, code] = line.split(/\s+/);
+  const [path, hash] = to.split('#');
+  const target = pages.get(path);
+  check(`${from} -> ${to}`, code === '301' && !pages.has(from) && !!target && (!hash || target.includes(` id="${hash}"`)));
+}
+
 console.log('\n=== every page can be found, shared and read');
 for (const [route, html] of [...pages].sort()) {
   const title = attr(html, /<title>([^<]*)<\/title>/);
@@ -154,7 +162,10 @@ for (const e of entries) {
   );
 }
 
-console.log('\n=== SOPs and manuals state their status');
+console.log('\n=== SOPs, manuals and tool notes state their status');
+for (const e of entries.filter((e) => e.frontmatter.usage)) {
+  check(e.route, pages.get(e.route)?.includes(`data-usage="${e.frontmatter.usage}"`), e.frontmatter.usage);
+}
 for (const e of entries.filter((e) => e.frontmatter.status)) {
   check(e.route, pages.get(e.route)?.includes(`data-status="${e.frontmatter.status}"`), e.frontmatter.status);
 }

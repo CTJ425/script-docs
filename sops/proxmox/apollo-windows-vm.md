@@ -1,15 +1,30 @@
-# Apollo 串流主機（Proxmox VE 上的 Windows VM）
-
-> 最後更新：2026-10-21
+---
+title: 部署 Apollo 串流主機（Windows VM）
+description: 把 Proxmox VE 上 Windows VM 的串流主機從 Sunshine 換成 Apollo，並依客戶端解析度自動設定 DPI。
+status: draft
+appliesTo: [Windows Server 2025, Apollo v0.4.6, Proxmox VE]
+updated: 2026-12-22
+source:
+  - title: Apollo
+    url: https://github.com/ClassicOldSong/Apollo
+  - title: moonlight-web-stream
+    url: https://github.com/MrCreativ3001/moonlight-web-stream
+tags: [proxmox, windows, streaming]
+---
 
 把 Proxmox VE 上 Windows Server 2025 VM 的串流主機，從原生 Sunshine 加上 MttVDD 虛擬螢幕，換成 [Apollo](https://github.com/ClassicOldSong/Apollo)（Sunshine 的分支，內建 SudoVDA 虛擬螢幕）。
 目標是不論用 Moonlight 客戶端還是瀏覽器（[moonlight-web-stream](https://github.com/MrCreativ3001/moonlight-web-stream)）連線，都會自動配合客戶端的解析度，並依解析度自動設定 Windows 的顯示縮放（DPI）。
 
-這份是 2026-10-21 實際安裝的紀錄，`set-dpi.cs` 是串流開始時自動調整 DPI 的小程式。
+這份是 2026-10-21 實際安裝的紀錄，[`set-dpi.cs`](../../script/apollo-windows-vm/set-dpi.cs) 是串流開始時自動調整 DPI 的小程式。
 
----
+## 適用範圍
 
-## 環境
+- **適用**：Proxmox VE 上有虛擬或直通 GPU 的 Windows VM，要改用 Apollo 當串流主機。
+- **變更內容**：移除 Sunshine 與 MttVDD，安裝 Apollo、SudoVDA、`set-dpi.exe` 與 Tailscale。
+- **所需權限**：VM 的系統管理員。
+- **服務影響**：過程中無法串流，更新 NVIDIA 驅動時需要重開機。
+
+這份流程的測試環境：
 
 | 主機 | GPU | 編碼器 | 備註 |
 | :--- | :--- | :--- | :--- |
@@ -19,11 +34,14 @@
 
 - 作業系統：Windows Server 2025 Standard（26100）。
 - Apollo：**v0.4.6**（2025-07-13，最後一版正式版；之後只有 2025-08 的 `v0.4.7-alpha.1`，上游一年多沒有新版）。
-- 遠端操作用 WinRM（5985，NTLM，本機 administrator）。
 
----
+## 事前準備
 
-## 安裝步驟
+1. 在 PVE 為 VM 建立快照或備份。
+2. 準備不依賴串流的遠端管道，例如 PVE 主控台或 WinRM（TCP 5985），移除 Sunshine 之後才連得進去。
+3. 找出 Sunshine 的 MSI 產品代碼，步驟 1 會用到。
+
+## 執行步驟
 
 以下指令都在 VM 裡用**系統管理員身分的 Windows PowerShell** 執行。
 
@@ -169,7 +187,25 @@ Get-Content $log   # 內含 https://login.tailscale.com/a/... 登入網址
 - 角色預設把 `videoSize` 改成 `native`（存在 `server/data.json` 的 `roles.<id>.default_settings`，**先停服務再改**）。
 - 瀏覽器本機存的設定（localStorage `mlSettings`）會蓋過角色預設。用過的瀏覽器要在設定頁把影像大小改成 native 一次。
 
----
+## 驗證
+
+不用真的開串流，用客戶端的配對憑證直接呼叫 Apollo 的 nvhttp API，就能讓它走完一次正式的啟動流程：建立虛擬螢幕、執行 prep-cmd。這裡用的是 moonlight-web 存在 `data.json` 裡的 `pair_info.client_certificate` / `client_private_key`：
+
+```bash
+C="curl -sk --cert client.crt --key client.key"
+H=https://<主機>:47984
+$C "$H/serverinfo?uniqueid=x" | grep -E "PairStatus|VirtualDisplayDriverReady"   # 1 / true
+$C "$H/applist?uniqueid=x"                                                       # 找 Desktop 的 <ID>
+$C "$H/launch?uniqueid=x&appid=<ID>&mode=2560x1440x60&additionalStates=1&sops=0&rikey=00112233445566778899aabbccddeeff&rikeyid=1&localAudioPlayMode=0&surroundAudioInfo=196610"
+sleep 12
+$C "$H/cancel?uniqueid=x"
+```
+
+`launch` 回 `<gamesession>1` 代表成功，接著看 `set-dpi.log` 和 Apollo 的 `sunshine.log`。
+
+## 復原
+
+移除 Apollo（`C:\Program Files\Apollo\Uninstall.exe`），重新安裝 Sunshine 和 MttVDD，再從 `C:\SunshineBackup-20261021` 把 `config` 與 `vdd_settings.xml` 放回去。
 
 ## 注意事項
 
@@ -202,26 +238,3 @@ failed to start moonlight stream: request: Parse(InvalidXmlStatusCode { message:
 - 在 PowerShell 裡用 `Add-Type` 定義 struct 時，`$s.header.type = -3` 改的是複本，原本的 struct 不會變；巢狀 struct 要先建好再整個指定回去。`set-dpi` 第一版就是因此一直回傳 `rc=31`。
 - Apollo 預設的 `apps.json` 是 v2 格式（每個 app 有 `uuid`），不要把 Sunshine 的 `apps.json` 複製過去。
 
----
-
-## 驗證方式
-
-不用真的開串流，用客戶端的配對憑證直接呼叫 Apollo 的 nvhttp API，就能讓它走完一次正式的啟動流程：建立虛擬螢幕、執行 prep-cmd。這裡用的是 moonlight-web 存在 `data.json` 裡的 `pair_info.client_certificate` / `client_private_key`：
-
-```bash
-C="curl -sk --cert client.crt --key client.key"
-H=https://<主機>:47984
-$C "$H/serverinfo?uniqueid=x" | grep -E "PairStatus|VirtualDisplayDriverReady"   # 1 / true
-$C "$H/applist?uniqueid=x"                                                       # 找 Desktop 的 <ID>
-$C "$H/launch?uniqueid=x&appid=<ID>&mode=2560x1440x60&additionalStates=1&sops=0&rikey=00112233445566778899aabbccddeeff&rikeyid=1&localAudioPlayMode=0&surroundAudioInfo=196610"
-sleep 12
-$C "$H/cancel?uniqueid=x"
-```
-
-`launch` 回 `<gamesession>1` 代表成功，接著看 `set-dpi.log` 和 Apollo 的 `sunshine.log`。
-
----
-
-## 還原
-
-移除 Apollo（`C:\Program Files\Apollo\Uninstall.exe`），重新安裝 Sunshine 和 MttVDD，再從 `C:\SunshineBackup-20261021` 把 `config` 與 `vdd_settings.xml` 放回去。

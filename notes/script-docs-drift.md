@@ -2,9 +2,8 @@
 title: 文件與腳本為什麼會各自漂移
 date: 2026-10-02
 updated: 2026-10-12
-summary: README 與腳本各走各的，是自動化腳本最常見的死法。我用單一來源、可預演、CI 守門三個約束擋住它。
+description: README 與腳本各走各的，是自動化腳本最常見的死法。我用單一來源、可預演、CI 守門三個約束擋住它。
 tags: [ci, shell, docs]
-scripts: [pve-link-iso]
 ---
 
 自動化腳本最常見的死法不是寫錯邏輯，而是**文件與腳本各自漂移**：README 上的參數腳本早就改掉了，複製貼上的指令指向已經改名的 repo。

@@ -46,7 +46,8 @@ const ABSOLUTE = /^([a-z][a-z0-9+.-]*:|\/\/)/i;
 /**
  * Relative links and images, resolved from the file they are written in.
  *
- *   a published file, its folder, or a section  -> its page on the site
+ *   a published file, a script's folder, a
+ *   section or a script category                -> its page on the site
  *   an image                                    -> /media/<repo path>
  *   anything else in the repository             -> the file on GitHub
  *
@@ -63,7 +64,9 @@ export function remarkRepoLinks({ base, repo }) {
     const routes = new Map(SECTIONS.map((s) => [s.dir, `/${s.dir}/`]));
     for (const e of entries) {
       routes.set(e.file, e.route);
-      if (e.file.endsWith('/README.md')) routes.set(posix.dirname(e.file), e.route);
+      if (e.section !== 'scripts') continue;
+      const [category] = e.file.split('/');
+      routes.set(posix.dirname(e.file), e.route).set(category, `/scripts/#${category.toLowerCase()}`);
     }
 
     const resolve = (href, node) => {

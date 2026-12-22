@@ -2,27 +2,50 @@
 
 > 最後更新：2026-12-22
 
-個人技術部落格：記下我做過的事、踩過的坑，以及過程中寫出來的 script 和用過的工具。
+Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程中寫出來的腳本。
+
+線上版：<https://script-docs.pages.dev>
 
 ---
 
 ## 這個 repo 是什麼
 
-這個 repo 是部落格的全部原稿，也是它的備份：文章、工具筆記，以及文章裡提到的腳本原始碼。網站沒有另一份內容，每一頁都直接來自這個 repo 裡的檔案，所以在 GitHub 上直接讀也是完整的：
+這個 repo 是 Wiki 的全部原稿。網站沒有另一份內容，每一頁都直接來自這裡的檔案，所以在 GitHub 上直接讀也是完整的：
 
-| 內容 | 放在哪 | 檔案格式 |
+| 內容 | 放在哪 | 什麼時候放這裡 |
 | --- | --- | --- |
-| 文章 | [`posts/`](./posts) | `YYYY-MM-DD-<slug>.md`，開頭有 frontmatter；資料夾裡依日期排列 |
-| 工具 | [`tools/`](./tools) | `<slug>.md`，開頭有 frontmatter |
-| 腳本 | `AI/`、`container/`、`script/` | `<分類>/<專案>/README.md`，原文照登 |
-| 首頁、關於 | [`pages/`](./pages) | `home.md`、`about.md` |
-| 圖片 | `posts/img/`、`tools/img/` | 跟引用它的文章放在一起，用相對路徑 |
+| SOP | [`sops/<領域>/`](./sops) | 自己會照著做的程序，有步驟、驗證與復原 |
+| 原廠手冊 | `manuals/<產品>/` | 把原廠的安裝或維護文件濃縮成重點，並連回原文 |
+| 腳本 | `AI/`、`container/`、`script/` | 資料夾裡有可以執行的東西，說明寫在 `README.md` |
+| 筆記 | [`notes/`](./notes)、[`notes/tools/`](./notes/tools) | 背景、設計決策、踩坑紀錄，以及用過的工具 |
 
-腳本頁是特別的一種：它是該資料夾 `README.md` 的**逐位元組渲染**，網站上看到的和 GitHub 上看到的是同一份。這也是這個專案的核心約束 —— 自動化腳本最常見的死法不是寫錯邏輯，而是文件與腳本各自漂移，所以：
+腳本的說明和腳本放在同一個資料夾，用三個約束避免兩邊各走各的：
 
-- **單一來源**：腳本頁就是 README，不另外維護一份文案。
+- **單一來源**：腳本頁的文字只來自 README，不另外維護一份文案。
 - **可預演**：會動到主機狀態的腳本盡量支援 `--help` 與 `--dry-run`；不支援的，README 會寫明它會動到哪些東西。
 - **CI 守門**：shell 語法與 ShellCheck、Docker Compose 設定，以及文件裡每一條 `raw.githubusercontent.com` 指令是否仍能解析，都在 CI 逐條驗證。
+
+---
+
+## SOP
+
+### Kubernetes
+
+| SOP | 說明 |
+| --- | --- |
+| [部署 MetalLB（Layer2）](./sops/kubernetes/metallb.md) | 讓地端叢集的 `LoadBalancer` Service 取得 IP |
+| [啟用 Gateway API](./sops/kubernetes/gateway-api.md) | 用 Calico 內建的 Envoy Gateway 提供叢集入口 |
+| [部署 TrueNAS CSI](./sops/kubernetes/truenas-csi.md) | 動態建立 NFS 或 iSCSI 儲存 |
+| [安裝 KubeVirt](./sops/kubernetes/kubevirt.md) | 在叢集上管理虛擬機 |
+| [加入 Worker 節點](./sops/kubernetes/add-worker.md) | 擴充現有叢集 |
+| [建立多 Control Plane（HA）](./sops/kubernetes/control-plane-ha.md) | 高可用的 Control Plane |
+| [備份 etcd](./sops/kubernetes/etcd-backup.md) | 變更叢集前取得快照 |
+
+### Proxmox VE
+
+| SOP | 說明 |
+| --- | --- |
+| [部署 Apollo 串流主機](./sops/proxmox/apollo-windows-vm.md) | 把 Windows VM 的串流主機換成 Apollo，並自動設定 DPI |
 
 ---
 
@@ -48,7 +71,7 @@
 | 專案 | 說明 |
 | --- | --- |
 | [k8s_env_init](./container/k8s_env_init) | Kubernetes 節點前置環境（swap、SELinux、核心模組、sysctl），自動判斷 RHEL 或 Debian 家族並逐項驗證 |
-| [k8s_install](./container/k8s_install) | Kubernetes 1.36 叢集部署（CRI-O + Calico），另附 KubeVirt / Gateway API / TrueNAS CSI；MetalLB 見 [SOP](./sops/kubernetes/metallb.md) |
+| [k8s_install](./container/k8s_install) | Kubernetes 1.36 叢集部署（CRI-O + Calico）；建好之後的作業見上面的 SOP |
 | [ollama](./container/ollama) | Ollama + Open WebUI 本地 LLM，預設 NVIDIA GPU 加速，另附 CPU-only override |
 
 ### 🔧 [`script/`](./script) —— 單純的維運腳本
@@ -58,7 +81,6 @@
 | 專案 | 說明 |
 | --- | --- |
 | [RHEL-Family-Temp](./script/RHEL-Family-Temp) | 把已裝好的 RHEL/Rocky/Alma 虛擬機清理成乾淨範本，並裝上首次開機的互動式網路設定精靈 |
-| [apollo-windows-vm](./script/apollo-windows-vm) | 把 Proxmox VE 上 Windows VM 的串流主機換成 Apollo（內建虛擬螢幕），並依客戶端解析度自動設定 DPI |
 | [deploy-supabase](./script/deploy-supabase) | Supabase Self-Hosted 自動化部署，支援多專案同機部署、Port 智慧偏移與擴充模組 |
 | [pve-antivm](./script/pve-antivm) | Proxmox VE 客製化 CPU（`cpu-models.conf`）與反偵測 Windows 11 虛擬機一鍵建立腳本（相容 Intel SR-IOV iGPU VF） |
 | [pve_link_iso](./script/pve_link_iso) | 用 symbolic link 把 NAS 上的 ISO 掛進 Proxmox VE 的 ISO 目錄，PVE 看得到但不必複製檔案 |
@@ -92,29 +114,39 @@
 
 ## 新增內容
 
-**一篇文章**：在 `posts/` 放一個 `YYYY-MM-DD-<slug>.md`，日期與 frontmatter 的 `date` 相同。網址只用 `<slug>`（`/posts/<slug>/`），日期只是讓 GitHub 上的資料夾依時間排列。
+**一份 SOP**：在 `sops/<領域>/` 放一個 `<slug>.md`，檔名用小寫英文、數字與連字號。新的領域直接開新資料夾，網站會自動多出一組。
 
 ```markdown
 ---
-title: 標題
-date: 2026-10-02
-summary: 一兩句話，會出現在列表、搜尋結果與 RSS 裡。
-tags: [kubernetes, linux]
-tools: [ollama]          # 這篇在講哪些工具（tools/ 裡的檔名）
-scripts: [k8s-install]   # 這篇在講哪些腳本（網址上的 slug）
+title: 部署 MetalLB（Layer2）
+description: 一句話說明，會出現在列表與搜尋結果。
+status: draft                # draft、verified（步驟已在實機跑過）、deprecated
+appliesTo: [Kubernetes 1.36, MetalLB 0.16]
+updated: 2026-12-22          # 內容最後修改的日期
+verified: 2026-12-20         # 最後實機驗證的日期，status 是 verified 時必填
+source:
+  - title: MetalLB Installation
+    url: https://metallb.io/installation/
+tags: [kubernetes, network]
 ---
+
+## 適用範圍
+## 事前準備
+## 執行步驟
+## 驗證
+## 復原
 ```
 
-圖片放在 `posts/img/<slug>/`，連結都用相對路徑，GitHub 和網站兩邊都會正確：
+五個標題的順序固定，其他章節接在後面。可以從 [`metallb.md`](./sops/kubernetes/metallb.md) 複製一份來改。
 
-```markdown
-![叢集拓樸](img/k8s-install/topology.png)
-[上一篇](./2026-10-02-script-docs-drift.md)、[Ollama](../tools/ollama.md)、[k8s_install](../container/k8s_install)
-```
+**一份原廠手冊**：放在 `manuals/<產品>/<slug>.md`，frontmatter 相同，但 `source` 必填。標題依序是 `適用版本`、`安裝` 或 `維護`（可以都有）、`常見問題`、`原廠文件`。用自己的話摘要並連回原文，不要貼整段原文。
 
-repo 是公開的，`draft: true` 只會讓文章不出現在網站上，GitHub 上仍然看得到。還沒準備公開的稿子寫在分支上，合併進 `main` 才發佈。
+**一篇筆記**：放在 `notes/<slug>.md`，frontmatter 有 `title`、`description`、`updated` 與 `tags`。工具放在 `notes/tools/`，另外加上 `usage`：`using`（使用中）、`tried`（試過）或 `dropped`（已淘汰）。
 
-**一項工具**：在 `tools/` 放一個 `<slug>.md`。`status` 是 `using`（使用中）、`tried`（試過）或 `dropped`（已淘汰）；自己寫的 GitHub 專案加 `mine: true` 並填 `repo: owner/name`。
+圖片放在同一層的 `img/` 資料夾，圖片與連結都用相對路徑，GitHub 和網站兩邊都會正確。
+
+> [!IMPORTANT]
+> 這個 repo 是公開的，推上來的內容會一直留在 git 歷史裡。發佈前先移除內部 IP、主機名稱、帳號、客戶名稱、序號、授權碼與密碼，截圖也要檢查。
 
 **一支腳本**：建立 `<分類>/<專案>/README.md`，標題寫在第一個 `#`，標題正下方放一行 `> 最後更新：YYYY-MM-DD`。要加標籤時，在同一個資料夾放 `docs.json`：`{ "tags": ["kubernetes"] }`。
 
@@ -126,13 +158,13 @@ repo 是公開的，`draft: true` 只會讓文章不出現在網站上，GitHub 
 
 ## 網站
 
-網站是 [Astro](https://astro.build) 的靜態站，原始碼在 [`site/`](./site)，設計與建置說明見 [`site/README.md`](./site/README.md)。
+網站用 [Astro](https://astro.build) 與 [Starlight](https://starlight.astro.build) 產生，原始碼在 [`site/`](./site)，設計與建置說明見 [`site/README.md`](./site/README.md)。
 
 ```bash
 cd site
 npm ci
 npm run dev       # 開發伺服器
-npm run verify    # 型別檢查 + 對比度與內容檢查 + build + 產出檢查（CI 跑的同一道關卡）
+npm run verify    # 型別檢查 + 內容檢查 + build + 產出檢查（CI 跑的同一道關卡）
 ```
 
 ---

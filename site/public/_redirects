@@ -1,0 +1,14 @@
+# URLs from before the wiki (2026-12-22). verify-dist checks every target.
+/posts/ /notes/ 301
+/posts/hello-ivan-note/ / 301
+/posts/script-docs-drift/ /notes/script-docs-drift/ 301
+/posts/proxmox-ve-anti-vm/ /notes/proxmox-ve-anti-vm/ 301
+/tools/ /notes/#tools 301
+/tools/antigravity-cli/ /notes/tools/antigravity-cli/ 301
+/tools/claude-code/ /notes/tools/claude-code/ 301
+/tools/ollama/ /notes/tools/ollama/ 301
+/tools/proxmox-ve/ /notes/tools/proxmox-ve/ 301
+/scripts/apollo-windows-vm/ /sops/proxmox/apollo-windows-vm/ 301
+/about/ / 301
+/search/ / 301
+/tags/* / 301

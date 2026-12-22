@@ -1,10 +1,9 @@
 ---
 title: 在 Proxmox VE 上打造反偵測 Windows 虛擬機：從客製化 CPU 到硬體偽裝
 date: 2026-11-03
-summary: 許多反作弊、沙箱與安全掃描工具會檢查虛擬機特徵。這篇文章記錄我如何在 Proxmox VE 上設定客製化 CPU 模型、消除 KVM 特徵、處理 MSR 異常，並透過一鍵腳本偽裝真實硬體，同時兼顧 Intel SR-IOV 內顯驅動相容性。
+updated: 2026-11-03
+description: 許多反作弊、沙箱與安全掃描工具會檢查虛擬機特徵。這篇文章記錄我如何在 Proxmox VE 上設定客製化 CPU 模型、消除 KVM 特徵、處理 MSR 異常，並透過一鍵腳本偽裝真實硬體，同時兼顧 Intel SR-IOV 內顯驅動相容性。
 tags: [proxmox, windows, virtualization, security]
-tools: [proxmox-ve]
-scripts: [pve-antivm]
 ---
 
 在虛擬化平台上跑 Windows 11 時，常會遇到某些遊戲反作弊（如 Vanguard、Easy Anti-Cheat、BattlEye）、軟體保護殼或惡意程式分析沙箱拒絕在虛擬機中執行。
