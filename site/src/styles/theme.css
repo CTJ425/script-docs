@@ -1,0 +1,17 @@
+/* The departures from Starlight's theme: the accent (the tan of the favicon), a
+   CJK font stack, and headings one step smaller, because Chinese titles are dense. */
+:root {
+  --sl-color-accent-low: #33271a;
+  --sl-color-accent: #96703f;
+  --sl-color-accent-high: #e3c79f;
+  --sl-font: system-ui, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei';
+  --sl-text-h1: var(--sl-text-3xl);
+  --sl-text-h2: var(--sl-text-2xl);
+  --sl-text-h3: var(--sl-text-xl);
+  --sl-text-h4: var(--sl-text-lg);
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #eee2d0;
+  --sl-color-accent: #7a5a34;
+  --sl-color-accent-high: #4a3519;
+}

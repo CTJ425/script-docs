@@ -2,26 +2,23 @@
  * Where the site's content comes from, in plain Node.
  *
  * This module is the one place that knows how the repository is laid out, and
- * it is deliberately free of Astro and Vite so the same code serves the build
+ * it is free of Astro and Vite so the same code serves the build
  * (src/content.config.ts), astro.config.mjs and the verify scripts.
  *
- *   posts/YYYY-MM-DD-<slug>.md       articles       (frontmatter)
- *   tools/<slug>.md                  tools          (frontmatter)
- *   posts/img/, tools/img/           images those files link to, relatively
- *   pages/{home,about}.md            fixed pages    (frontmatter)
- *   <category>/<project>/README.md   scripts        (verbatim, no frontmatter)
+ *   sops/<domain>/<slug>.md          procedures       (frontmatter)
+ *   manuals/<product>/<slug>.md      vendor manuals   (frontmatter)
+ *   <category>/<project>/README.md   scripts          (no frontmatter)
+ *   pages/home.md                    the home page    (frontmatter)
  *
- * The scripts are the one place the site is not allowed to touch the prose: a
- * README is read as bytes and rendered, never rewritten, so the page and the
- * file on GitHub are one version.
+ * Nothing is copied into site/. An entry's `filePath` is virtual: Starlight
+ * groups the sidebar by it, while the URL comes from the `id`.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CATEGORY_ORDER } from '../src/lib/categories.mjs';
-
-export { MEDIA_DIRS, POST_FILE, postSlug } from '../src/lib/paths.mjs';
+import { parseFrontmatter } from '@astrojs/markdown-remark';
+import { PROCEDURE_DIRS } from '../src/lib/sections.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const SITE_ROOT = resolve(here, '..');
@@ -45,6 +42,8 @@ const IGNORED = new Set([
   'posts',
   'tools',
   'pages',
+  'notes',
+  ...PROCEDURE_DIRS,
 ]);
 
 /**
@@ -101,12 +100,12 @@ export function findScriptDirs(root = REPO_ROOT) {
   if (misplaced.length) {
     const lines = misplaced.map((d) =>
       d.depth < DOC_DEPTH
-        ? `  ${d.relDir}/README.md sits at the repo root — move it into a category, e.g. ${CATEGORY_ORDER[2]}/${d.relDir}/`
+        ? `  ${d.relDir}/README.md sits at the repo root — move it into a category, e.g. script/${d.relDir}/`
         : `  ${d.relDir}/README.md is nested too deep — scripts are <category>/<project>/README.md`
     );
     throw new Error(
       `[content] ${misplaced.length} README.md in the wrong place:\n${lines.join('\n')}\n` +
-        `Categories in use: ${CATEGORY_ORDER.join(', ')} (a new top-level folder becomes a new category).`
+        'A new top-level folder becomes a new category.'
     );
   }
   return all.map((d) => d.relDir).sort();
@@ -188,10 +187,7 @@ function readSidecar(absDir) {
 }
 
 /**
- * Every script, README bytes verbatim.
- *
- * `body` is the file as read from disk with nothing trimmed, normalised or
- * stripped; verify-content.mjs and verify-dist.mjs both hold the site to it.
+ * Every script. `body` is the README as it is on disk.
  */
 export function loadScriptSources(root = REPO_ROOT) {
   const scripts = [];
@@ -213,7 +209,6 @@ export function loadScriptSources(root = REPO_ROOT) {
       updated,
       tags: meta.tags ?? [],
       order: meta.order ?? 0,
-      bytes: Buffer.byteLength(body),
       body,
     });
   }
@@ -235,29 +230,99 @@ export function loadScriptSources(root = REPO_ROOT) {
 
 /* ------------------------------------------------------------------ */
 
+/** Files served from the repository under /media/<repo path>. */
+export const IMAGE_FILE = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
+
+const SLUG = /^[a-z0-9][a-z0-9-]*$/;
+
+/** Every SOP and manual: `<section>/<group>/<slug>.md`. */
+export function loadProcedureSources(root = REPO_ROOT) {
+  const found = [];
+  const walk = (rel) => {
+    for (const e of readdirSync(join(root, rel), { withFileTypes: true })) {
+      const path = posix.join(rel, e.name);
+      if (e.isDirectory()) {
+        if (e.name !== 'img') walk(path);
+      } else if (e.name.endsWith('.md')) found.push(path);
+    }
+  };
+  for (const section of PROCEDURE_DIRS) if (existsSync(join(root, section))) walk(section);
+
+  return found.sort().map((file) => {
+    const [section, group, name, ...rest] = file.replace(/\.md$/, '').split('/');
+    if (rest.length || !name || !SLUG.test(group) || !SLUG.test(name)) {
+      throw new Error(`[content] ${file}: expected ${section}/<group>/<slug>.md, lowercase letters, digits and hyphens`);
+    }
+    const { frontmatter, content } = parseFrontmatter(readFileSync(join(root, file), 'utf8'));
+    return { section, file, id: `${section}/${group}/${name}`, frontmatter, body: content };
+  });
+}
+
+/**
+ * Everything the wiki publishes under a section, in one shape:
+ * where it is in the repository, its route, and the virtual path that places it
+ * in the sidebar.
+ */
+export function loadEntries() {
+  const at = (id, path) => ({ id, route: `/${id}/`, filePath: `src/content/docs/${path}.md` });
+  return [
+    ...loadProcedureSources().map((p) => ({ ...p, ...at(p.id, p.id) })),
+    ...loadScriptSources().map((s) => ({
+      section: 'scripts',
+      file: s.file,
+      ...at(`scripts/${s.slug}`, `scripts/${s.category}/${s.slug}`),
+      frontmatter: { title: s.title, description: s.summary, updated: s.updated, tags: s.tags, sidebar: { order: s.order || undefined } },
+      // The H1 is the page title, which the page prints itself.
+      body: s.body.replace(/^#\s+.*\r?\n/, ''),
+    })),
+  ];
+}
+
+/** The fenced blocks of a markdown file, in order, as the language and exact text. */
+export function fences(md) {
+  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const open = lines[i].match(/^((?: {0,3}>[ ]?)*)([ ]*)(`{3,}|~{3,})\s*([^\s`]*)/);
+    if (!open) continue;
+    const quotes = (open[1].match(/>/g) ?? []).length;
+    const indent = open[2].length;
+    const fence = open[3];
+    const unwrap = (line) => {
+      let l = line;
+      for (let q = 0; q < quotes; q++) l = l.replace(/^ {0,3}>[ ]?/, '');
+      return l.replace(new RegExp(`^ {0,${indent}}`), '');
+    };
+    const body = [];
+    for (i++; i < lines.length; i++) {
+      const l = unwrap(lines[i]);
+      if (new RegExp(`^ {0,3}${fence[0]}{${fence.length},}\\s*$`).test(l)) break;
+      body.push(l);
+    }
+    out.push({ lang: open[4] || 'text', code: body.join('\n') });
+  }
+  return out;
+}
+
+/** The home page, which belongs to no section. */
+export const HOME = { file: 'pages/home.md', filePath: 'src/content/docs/index.md' };
+
+/** Folders whose images are published. */
+export const mediaDirs = () => [...PROCEDURE_DIRS, ...findScriptDirs()].filter((d) => existsSync(join(REPO_ROOT, d)));
+
+/* ------------------------------------------------------------------ */
+
 /**
  * The site's own name and tagline, read from the root README.
  *
  * The root README is the repository's front page on GitHub and the one place
- * the product is named, so the masthead, the <title> and the feed all read it
- * from here and cannot drift into calling it three different things.
+ * the product is named, so the header and every <title> read it from here.
  */
 export function siteIdentity(root = REPO_ROOT) {
   const markdown = readFileSync(join(root, 'README.md'), 'utf8');
   const name = titleOf(markdown, 'site');
   const tagline = leadOf(markdown, 200);
-  return { name, tagline, version: siteVersion(root) };
-}
-
-/**
- * The release the site is built from: CHANGELOG.md's first `## X.Y.Z` heading,
- * the same file every GitHub Release body is taken from. Null without one.
- */
-export function siteVersion(root = REPO_ROOT) {
-  const file = join(root, 'CHANGELOG.md');
-  if (!existsSync(file)) return null;
-  const m = readFileSync(file, 'utf8').match(/^##\s+(\d+\.\d+\.\d+)\b/m);
-  return m ? m[1] : null;
+  return { name, tagline };
 }
 
 /** owner/repo + default branch, so GitHub links needn't hardcode the URL. */

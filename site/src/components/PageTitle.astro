@@ -1,0 +1,80 @@
+---
+/**
+ * The page title, followed on SOPs and manuals by what a reader checks before
+ * running anything: status, versions, when it was last run, and its sources.
+ */
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+const STATUS = { draft: '草稿', verified: '已驗證', deprecated: '已淘汰' } as const;
+
+const { status, appliesTo, verified, source } = Astro.locals.starlightRoute.entry.data;
+const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<Default />
+
+{
+  status && (
+    <dl class="facts not-content">
+      <div>
+        <dt>狀態</dt>
+        <dd data-status={status}>{STATUS[status]}</dd>
+      </div>
+      <div>
+        <dt>適用版本</dt>
+        <dd>{appliesTo?.join('、')}</dd>
+      </div>
+      <div>
+        <dt>最後驗證</dt>
+        <dd>{verified ? <time datetime={isoDate(verified)}>{isoDate(verified)}</time> : '尚未驗證'}</dd>
+      </div>
+      {source && source.length > 0 && (
+        <div>
+          <dt>原廠文件</dt>
+          <dd>
+            {source.map((s) => (
+              <a href={s.url}>{s.title}</a>
+            ))}
+          </dd>
+        </div>
+      )}
+    </dl>
+  )
+}
+{status === 'draft' && <Aside type="caution" title="草稿">步驟尚未在實機驗證，請先在測試環境執行。</Aside>}
+{status === 'deprecated' && <Aside type="danger" title="已淘汰">這份文件不再維護，請勿用於新環境。</Aside>}
+
+<style>
+  .facts {
+    display: grid;
+    gap: 0.375rem;
+    margin: 1.25rem 0;
+    padding-block: 0.875rem;
+    border-block: 1px solid var(--sl-color-hairline-light);
+    font-size: var(--sl-text-sm);
+  }
+  .facts div {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+  }
+  dt {
+    color: var(--sl-color-gray-3);
+  }
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin: 0;
+    color: var(--sl-color-white);
+  }
+  dd a {
+    color: var(--sl-color-text-accent);
+  }
+  dd a:hover {
+    color: var(--sl-color-white);
+  }
+  dd[data-status] {
+    font-weight: 600;
+  }
+</style>

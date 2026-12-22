@@ -1,6 +1,6 @@
 # Engineering wiki rebuild on Starlight (SPEC)
 
-- **Status:** Approved direction, not started
+- **Status:** Phase 1 built on the `wiki` branch, awaiting layout approval
 - **Last revised:** 2026-12-22 (replaces the Zensical draft)
 - **Stack:** Astro 7 + Starlight 0.43, Node 22, Cloudflare Pages. All of it stays in `site/`.
 
@@ -97,14 +97,13 @@ source:                     # required for manuals
   - title: MetalLB Installation
     url: https://metallb.io/installation/
 tags: [kubernetes, network]
-supersededBy: /sops/kubernetes/cilium-lb/   # deprecated pages only, optional
 ---
 ```
 
 - `status: draft` is the default for anything not run on a real system, including text an
   AI wrote or revised. An agent never sets `verified`; the author does.
 - The page shows status, versions, verification date and sources under the title. `draft`
-  and `deprecated` also show a warning.
+  and `deprecated` also show a warning. A deprecated page links to its replacement in the text.
 - The schema enforces these fields, so a missing one fails the build.
 
 ### Scripts
@@ -185,7 +184,7 @@ and `/scripts/` need an index page.
 | Check | How |
 | --- | --- |
 | Types, frontmatter | `astro check`, collection schema |
-| Internal links and anchors | `starlight-links-validator` if it works with the loader; otherwise keep that part of `verify-dist.mjs` |
+| Internal links and anchors | The remark plugin fails the build on a missing file; `verify-dist.mjs` checks built links and anchors |
 | Required H2 headings | `verify-content.mjs`, for SOPs and manuals |
 | Prompts in shell blocks, private addresses and `/home/<user>` paths | `verify-content.mjs`. A private address is a warning, since some examples need one |
 | Script README rules | Existing `verify-content.mjs` checks |
@@ -200,7 +199,10 @@ All work happens on a `wiki` branch. `main` keeps serving the current site until
 
 ### Phase 1: skeleton and one real SOP
 
-1. Install Starlight in `site/` and write the loader, the remark plugins and the `PageTitle` override.
+1. Replace the front end in `site/` with Starlight: the loader, the remark plugins and the
+   `PageTitle` override. The old pages and components are removed here, because their routes
+   and collections cannot coexist with Starlight's. Posts, tools, tags and RSS are therefore
+   absent from the branch until Phase 2.
 2. Publish the existing scripts through it.
 3. Move the MetalLB section of `container/k8s_install/README.md` to
    `sops/kubernetes/metallb.md` as the reference page for the template.
@@ -226,9 +228,8 @@ after launch and does not block it.
 ### Phase 3: switch over
 
 1. Rewrite the rules in `CLAUDE.md` for the new content model. Update `README.md`,
-   `PRODUCT.md`, `site/DESIGN.md`, `site/README.md` and `CHANGELOG.md`.
-2. Remove unused components, styles, scripts and dependencies.
-3. Merge to `main`, then check the live redirects, search and script URLs.
+   `PRODUCT.md`, `site/README.md`, `.impeccable/` and `CHANGELOG.md`.
+2. Merge to `main`, then check the live redirects, search and script URLs.
 
 **Rollback:** revert the merge commit. The Cloudflare Pages settings are the same for both
 versions, so the previous site rebuilds from the revert.

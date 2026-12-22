@@ -1,9 +1,12 @@
-import sitemap from '@astrojs/sitemap';
+import { unified } from '@astrojs/markdown-remark';
+import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import { cpSync, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MEDIA_DIRS, REPO_ROOT, deployment, findScriptDirs, siteIdentity } from './scripts/content-sources.mjs';
+import { IMAGE_FILE, REPO_ROOT, deployment, loadEntries, mediaDirs, siteIdentity } from './scripts/content-sources.mjs';
+import { remarkAlerts, remarkRepoLinks } from './src/lib/remark-repo.mjs';
+import { SECTIONS } from './src/lib/sections.mjs';
 
 /**
  * Where the site is served from is decided by the environment, not by this
@@ -11,6 +14,8 @@ import { MEDIA_DIRS, REPO_ROOT, deployment, findScriptDirs, siteIdentity } from 
  * site sits at the root. Moving hosts is therefore a setting, not an edit.
  */
 const { site, base, repo } = deployment();
+const { name, tagline } = siteIdentity();
+const published = new Set(loadEntries().map((e) => e.section));
 
 const IMAGE_TYPES = {
   '.png': 'image/png',
@@ -23,13 +28,11 @@ const IMAGE_TYPES = {
 };
 
 /**
- * Images live beside the writing (posts/img/, tools/img/, a script's own folder)
+ * Images live beside the writing (an img/ folder, or a script's own folder)
  * so GitHub shows them; the site serves the same files under /media/<repo path>.
  * In dev they are read from the repo; a build copies the images, and only the
  * images, into dist.
  */
-const mediaDirs = () => [...MEDIA_DIRS, ...findScriptDirs()];
-const isImage = (path) => Boolean(IMAGE_TYPES[extname(path).toLowerCase()]);
 const media = {
   name: 'repo-media',
   hooks: {
@@ -54,7 +57,7 @@ const media = {
         if (!existsSync(from)) continue;
         cpSync(from, join(fileURLToPath(dir), 'media', d), {
           recursive: true,
-          filter: (src) => statSync(src).isDirectory() ? !/[/\\](node_modules|\.[^/\\]+)$/.test(src) : isImage(src),
+          filter: (src) => statSync(src).isDirectory() ? !/[/\\](node_modules|\.[^/\\]+)$/.test(src) : IMAGE_FILE.test(src),
         });
       }
     },
@@ -68,24 +71,31 @@ export default defineConfig({
   // host, and a trailing slash is the canonical form.
   trailingSlash: 'always',
   build: { format: 'directory' },
-  integrations: [sitemap({ filter: (page) => !/\/(404|search)\/?$/.test(page) }), media],
+  markdown: { processor: unified({ remarkPlugins: [remarkAlerts, [remarkRepoLinks, { base, repo }]] }) },
+  integrations: [
+    starlight({
+      title: name,
+      description: tagline,
+      favicon: '/favicon.svg',
+      locales: { root: { label: '繁體中文', lang: 'zh-TW' } },
+      lastUpdated: true,
+      social: repo.url ? [{ icon: 'github', label: 'GitHub', href: repo.url }] : [],
+      sidebar: SECTIONS.filter((s) => published.has(s.dir)).map(({ dir, label }) => ({
+        label,
+        items: [{ autogenerate: { directory: dir } }],
+      })),
+      components: { PageTitle: './src/components/PageTitle.astro' },
+      customCss: ['./src/styles/theme.css'],
+      expressiveCode: {
+        // A block shows and copies exactly what the file says.
+        frames: { extractFileNameFromCode: false, removeCommentsWhenCopyingTerminalFrames: false },
+        tabWidth: 0,
+        shiki: { langAlias: { cron: 'bash' } },
+      },
+    }),
+    media,
+  ],
   devToolbar: { enabled: false },
-  vite: {
-    // Scripts stay files, never inlined: Vite wraps the search page's dynamic
-    // `import()` of the Pagefind bundle in a preload helper that only resolves when
-    // the script is its own chunk. They are small and cache across pages anyway.
-    build: { assetsInlineLimit: 0 },
-    // Posts, tools, pages and script READMEs live above site/, in the repo.
-    server: { fs: { allow: ['..'] } },
-    // Read once, here, from the repository; src/lib/site.ts consumes it.
-    define: {
-      __SITE__: JSON.stringify({
-        ...siteIdentity(),
-        url: site,
-        base: base === '/' ? '' : base,
-        repo,
-        repoRoot: REPO_ROOT,
-      }),
-    },
-  },
+  // The content lives above site/, in the repo.
+  vite: { server: { fs: { allow: ['..'] } } },
 });
