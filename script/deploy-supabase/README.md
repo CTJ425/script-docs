@@ -1,6 +1,6 @@
 # Supabase Self-Hosted 自動化部署與配置腳本
 
-> 最後更新：2026-12-01
+> 最後更新：2026-12-22
 
 在 Linux 伺服器／VM 上快速自動化部署與配置 Supabase Self-Hosted (v0.8.0+) 環境的 Shell 腳本。
 
@@ -192,4 +192,4 @@ systemctl restart cloudflared
 
 ## 📄 授權 (License)
 
-本專案基於 [MIT License](LICENSE) 釋出。
+本專案基於 [MIT License](../../LICENSE) 釋出。

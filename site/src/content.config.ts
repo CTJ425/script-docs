@@ -1,116 +1,108 @@
 import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
+import type { Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { join } from 'node:path';
-import { REPO_ROOT, loadScriptSources, postSlug } from '../scripts/content-sources.mjs';
+import { docsSchema } from '@astrojs/starlight/schema';
+import { readFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseFrontmatter } from '@astrojs/markdown-remark';
+import { HOME, REPO_ROOT, SITE_ROOT, loadEntries, repoInfo, siteIdentity } from '../scripts/content-sources.mjs';
+import { PROCEDURE_DIRS } from './lib/sections.mjs';
+
+const tags = z.array(z.string().trim().min(1).toLowerCase()).default([]);
+const source = z.object({ title: z.string().min(1), url: z.url() });
+
+/** What every SOP and manual must state. Unknown keys fail, so a typo is caught. */
+const procedure = z
+  .strictObject({
+    title: z.string().min(1),
+    description: z.string().min(1),
+    /** Only the author sets `verified`: it means the steps were run on a real system. */
+    status: z.enum(['draft', 'verified', 'deprecated']),
+    appliesTo: z.array(z.string().min(1)).min(1),
+    /** When the content last changed. */
+    updated: z.coerce.date(),
+    /** When the steps were last run. */
+    verified: z.coerce.date().optional(),
+    source: z.array(source).default([]),
+    tags,
+  })
+  .refine((p) => p.status !== 'verified' || p.verified, { path: ['verified'], message: 'required when status is verified' });
+
+const manual = procedure.refine((p) => p.source.length > 0, { path: ['source'], message: 'a manual names the vendor documents it condenses' });
 
 /**
- * Four collections, one rule for each about who owns the words.
+ * One collection over files that live outside site/, read in place.
  *
- *   posts, tools, pages  — written for this site, with frontmatter.
- *   scripts              — the READMEs of the scripts themselves, verbatim.
- *
- * The scripts are not copied or generated: the loader reads each README as
- * bytes and the page renders those bytes, so a script's page and its README on
- * GitHub are the same version by construction.
+ * `lastUpdated` and `editUrl` are set here because Starlight would otherwise
+ * derive both from `filePath`, which is virtual (see content-sources.mjs).
  */
+const repository: Loader = {
+  name: 'repository',
+  async load({ store, parseData, renderMarkdown, generateDigest, watcher, logger }) {
+    const repo = repoInfo();
+    const editUrl = (file: string) => (repo.url ? `${repo.url}/edit/${repo.branch}/${file}` : false);
 
-/** A tag is a lowercase word; `Docker` and `docker` are one tag. */
-const tag = z
-  .string()
-  .trim()
-  .min(1)
-  .transform((t) => t.toLowerCase());
-
-const slugRef = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'a slug: lowercase letters, digits and hyphens');
-
-const posts = defineCollection({
-  // `2026-10-02-hello.md` is the post `hello`: the date is for the folder, not the URL.
-  loader: glob({ pattern: '*.md', base: '../posts', generateId: ({ entry }) => postSlug(entry) }),
-  schema: z.object({
-    title: z.string().min(1),
-    /** When it was first published. */
-    date: z.coerce.date(),
-    /** When it last changed in a way a reader would care about; drives the age mark. */
-    updated: z.coerce.date().optional(),
-    /** One or two sentences: the list card, the meta description and the feed. */
-    summary: z.string().min(1),
-    tags: z.array(tag).default([]),
-    /** Slugs of tools this post is about. */
-    tools: z.array(slugRef).default([]),
-    /** Slugs of scripts this post is about. */
-    scripts: z.array(slugRef).default([]),
-    draft: z.boolean().default(false),
-  }),
-});
-
-const tools = defineCollection({
-  loader: glob({ pattern: '*.md', base: '../tools' }),
-  schema: z.object({
-    /** The tool's name. */
-    title: z.string().min(1),
-    /** using: in use now. tried: used and set aside. dropped: used and replaced. */
-    status: z.enum(['using', 'tried', 'dropped']),
-    /** The verdict in one line: the list card and the meta description. */
-    summary: z.string().min(1),
-    /** Homepage, if it has one. */
-    url: z.url().optional(),
-    /** `owner/name` on GitHub. */
-    repo: z
-      .string()
-      .regex(/^[\w.-]+\/[\w.-]+$/, 'owner/name')
-      .optional(),
-    /** Written by me rather than found: shown as mine, and linked to its repo. */
-    mine: z.boolean().default(false),
-    since: z.coerce.date().optional(),
-    until: z.coerce.date().optional(),
-    updated: z.coerce.date().optional(),
-    /** Slug of the tool that took its place. */
-    replacedBy: slugRef.optional(),
-    tags: z.array(tag).default([]),
-    /** Slugs of scripts that use or wrap this tool. */
-    scripts: z.array(slugRef).default([]),
-    draft: z.boolean().default(false),
-  }),
-});
-
-const pages = defineCollection({
-  loader: glob({ pattern: '*.md', base: '../pages' }),
-  schema: z.object({
-    title: z.string().min(1),
-    description: z.string().optional(),
-  }),
-});
-
-const scripts = defineCollection({
-  loader: {
-    name: 'script-readmes',
-    async load({ store, parseData, generateDigest, watcher, logger }) {
+    const sync = async () => {
+      const entries = loadEntries();
       store.clear();
-      const sources = loadScriptSources();
-      for (const s of sources) {
-        const { body, ...rest } = s;
-        const data = await parseData({ id: s.slug, data: rest, filePath: s.file });
-        store.set({ id: s.slug, data, body, digest: generateDigest(body), filePath: s.file });
+
+      const add = async (id: string, filePath: string, data: Record<string, unknown>, body: string) =>
+        store.set({
+          id,
+          filePath,
+          body,
+          data: await parseData({ id, data, filePath }),
+          digest: generateDigest({ data, body }),
+          rendered: await renderMarkdown(body, { fileURL: pathToFileURL(join(SITE_ROOT, filePath)) }),
+        });
+
+      for (const e of entries) {
+        let data: Record<string, unknown> = e.frontmatter;
+        if (PROCEDURE_DIRS.includes(e.section)) {
+          const parsed = (e.section === 'manuals' ? manual : procedure).safeParse(data);
+          if (!parsed.success) throw new Error(`[content] ${e.file}: frontmatter\n${z.prettifyError(parsed.error)}`);
+          data = parsed.data;
+        }
+        const { updated, ...rest } = data;
+        await add(e.id, e.filePath, { ...rest, lastUpdated: updated ? new Date(updated as string) : false, editUrl: editUrl(e.file) }, e.body);
       }
-      logger.info(`${sources.length} scripts from README.md`);
 
-      // Editing a README in dev reloads its page.
-      watcher?.add(sources.map((s) => join(REPO_ROOT, s.file)));
-    },
+      const { name, tagline } = siteIdentity();
+      const home = parseFrontmatter(readFileSync(join(REPO_ROOT, HOME.file), 'utf8'));
+      await add(
+        'index',
+        HOME.filePath,
+        { title: name, description: tagline, head: [{ tag: 'title', content: name }], tableOfContents: false, lastUpdated: false, editUrl: editUrl(HOME.file) },
+        home.content
+      );
+      logger.info(`${entries.length + 1} pages from the repository`);
+    };
+
+    await sync();
+
+    // In dev, a saved, added or removed markdown file reloads the content.
+    const roots = ['pages', ...new Set(loadEntries().map((e) => e.file.split('/')[0]))].map((d) => join(REPO_ROOT, d));
+    watcher?.add(roots);
+    watcher?.on('all', (_event, path) => {
+      if (path.endsWith('.md') && roots.some((r) => path.startsWith(r + sep))) {
+        sync().catch((err: Error) => logger.error(err.message));
+      }
+    });
   },
-  schema: z.object({
-    dir: z.string(),
-    file: z.string(),
-    category: z.string(),
-    project: z.string(),
-    title: z.string(),
-    summary: z.string(),
-    updated: z.string().nullable(),
-    tags: z.array(tag).default([]),
-    order: z.number().default(0),
-    bytes: z.number(),
-  }),
-});
+};
 
-export const collections = { posts, tools, pages, scripts };
+export const collections = {
+  docs: defineCollection({
+    loader: repository,
+    schema: docsSchema({
+      extend: z.object({
+        status: z.enum(['draft', 'verified', 'deprecated']).optional(),
+        appliesTo: z.array(z.string()).optional(),
+        verified: z.date().optional(),
+        source: z.array(source).optional(),
+        tags,
+      }),
+    }),
+  }),
+};

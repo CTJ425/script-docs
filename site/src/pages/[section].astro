@@ -1,0 +1,43 @@
+---
+/** `/sops/`, `/scripts/`…: every page in a section, grouped by its folder. */
+import { getCollection } from 'astro:content';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { SECTIONS } from '../lib/sections.mjs';
+
+export async function getStaticPaths() {
+  const docs = await getCollection('docs');
+  return SECTIONS.flatMap(({ dir, label }) => {
+    const groups = new Map<string, { href: string; title: string; description?: string }[]>();
+    for (const { id, filePath, data } of docs) {
+      const [section, group] = filePath!.replace('src/content/docs/', '').split('/');
+      if (section !== dir) continue;
+      groups.set(group, [...(groups.get(group) ?? []), { href: `/${id}/`, title: data.title, description: data.description }]);
+    }
+    return groups.size ? [{ params: { section: dir }, props: { label, groups: [...groups].sort(([a], [b]) => a.localeCompare(b)) } }] : [];
+  });
+}
+
+const { label, groups } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const headings = groups.map(([group]) => ({ depth: 2, slug: group.toLowerCase(), text: group }));
+---
+
+<StarlightPage frontmatter={{ title: label, description: `${label}：${groups.map(([g]) => g).join('、')}`, pagefind: false }} headings={headings}>
+  {
+    groups.map(([group, pages]) => (
+      <>
+        <h2 id={group.toLowerCase()}>{group}</h2>
+        <dl>
+          {pages.map((p) => (
+            <>
+              <dt>
+                <a href={`${base}${p.href}`}>{p.title}</a>
+              </dt>
+              <dd>{p.description}</dd>
+            </>
+          ))}
+        </dl>
+      </>
+    ))
+  }
+</StarlightPage>

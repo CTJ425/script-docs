@@ -1,9 +1,9 @@
 # Kubernetes 1.36 叢集部署（CRI-O + Calico / Rocky Linux 9）
 
-> 最後更新：2026-10-12
+> 最後更新：2026-12-22
 
 在 RHEL 家族主機上建立 Kubernetes 叢集，容器執行環境用 CRI-O，CNI 用 Calico。
-另附 MetalLB、KubeVirt、Gateway API、TrueNAS CSI 的安裝步驟。
+另附 KubeVirt、Gateway API、TrueNAS CSI 的安裝步驟；`LoadBalancer` Service 需要的 MetalLB 見[部署 MetalLB（Layer2）](../../sops/kubernetes/metallb.md)。
 
 ---
 
@@ -275,71 +275,6 @@ chmod +x calicoctl && sudo mv calicoctl /usr/local/bin/
 
 ---
 
-## MetalLB（LoadBalancer 服務）
-
-地端叢集沒有雲端 LB 控制器，`Service type: LoadBalancer` 會永遠卡在 `<pending>`。MetalLB 補上這塊。以下用最單純的 Layer2 模式（靠 ARP/NDP 廣播，不需要 BGP 路由器）。
-
-安裝前：確認叢集內沒有其他 LB controller；準備一段**未被使用、與節點同網段**的 IP 區段。
-
-```bash
-METALLB_VERSION=v0.16.1
-kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/${METALLB_VERSION}/config/manifests/metallb-native.yaml
-
-kubectl wait --namespace metallb-system --for=condition=ready pod \
-  --selector=app=metallb --timeout=120s
-```
-
-設定 IP 池與 L2 廣播：
-
-```bash
-cat <<EOF | kubectl apply -f -
-apiVersion: metallb.io/v1beta1
-kind: IPAddressPool
-metadata:
-  name: default-pool
-  namespace: metallb-system
-spec:
-  addresses:
-  - 10.0.1.200-10.0.1.220
----
-apiVersion: metallb.io/v1beta1
-kind: L2Advertisement
-metadata:
-  name: default-l2
-  namespace: metallb-system
-spec:
-  ipAddressPools:
-  - default-pool
-EOF
-```
-
-測試：
-
-```bash
-kubectl create deployment nginx-demo --image=nginx --port=80
-kubectl expose deployment nginx-demo --port=80 --type=LoadBalancer --name=nginx-lb
-kubectl get svc nginx-lb -w        # 等 EXTERNAL-IP 從 <pending> 變成實際 IP
-curl http://10.0.1.200
-
-kubectl delete svc nginx-lb && kubectl delete deployment nginx-demo
-```
-
-kubeadm 預設 `kube-proxy` 是 iptables 模式，**不需要** strict ARP。只有手動改成 IPVS 模式時才需要：
-
-```bash
-kubectl get configmap kube-proxy -n kube-system -o yaml | \
-  sed -e "s/strictARP: false/strictARP: true/" | kubectl apply -f - -n kube-system
-kubectl rollout restart daemonset kube-proxy -n kube-system
-```
-
-| 症狀 | 排查方向 |
-|---|---|
-| `EXTERNAL-IP` 一直 `<pending>` | `kubectl describe ipaddresspool default-pool -n metallb-system`，確認池裡還有未分配 IP |
-| 拿到 IP 但連不到 | 確認該 IP 與節點同 L2 網段；`kubectl logs -n metallb-system -l component=speaker` |
-| 多個 LB controller 搶 IP | 確認沒有其他 LB controller，或用 `loadBalancerClass` 區隔 |
-
----
-
 ## KubeVirt（在 K8s 上跑虛擬機）
 
 用 Kubernetes 原生資源（`VirtualMachine` / `VirtualMachineInstance`）管理傳統虛擬機。
@@ -449,7 +384,7 @@ virtctl stop testvm && kubectl delete vm testvm
 
 ## Gateway API
 
-Gateway API 是 Ingress 的後繼者（Ingress-NGINX 已於 2026-03 進入僅維護模式）。這裡用 **Calico 內建的 Ingress Gateway**（Tigera Operator 管理的上游 Envoy Gateway 發行版），不需要額外裝 Istio 或其他 controller。Gateway 會建立 `type: LoadBalancer` 的 Service，所以建議搭配上面的 MetalLB。
+Gateway API 是 Ingress 的後繼者（Ingress-NGINX 已於 2026-03 進入僅維護模式）。這裡用 **Calico 內建的 Ingress Gateway**（Tigera Operator 管理的上游 Envoy Gateway 發行版），不需要額外裝 Istio 或其他 controller。Gateway 會建立 `type: LoadBalancer` 的 Service，所以建議搭配 [MetalLB](../../sops/kubernetes/metallb.md)。
 
 ```bash
 # 1. Gateway API CRDs（Standard channel）
@@ -515,7 +450,7 @@ kubectl get gateway demo-gateway -o jsonpath='{.status.addresses[0].value}'; ech
 | 症狀 | 排查方向 |
 |---|---|
 | 沒有 `tigera-gateway-class` | 確認 `GatewayAPI` CR 已建立、`tigerastatus gateway-api-connectivity` 是否 Available；能否連外拉映像 |
-| Gateway 沒有 `status.addresses` | MetalLB 是否安裝且池裡有可用 IP；`kubectl describe gateway demo-gateway` |
+| Gateway 沒有 `status.addresses` | [MetalLB](../../sops/kubernetes/metallb.md) 是否安裝且池裡有可用 IP；`kubectl describe gateway demo-gateway` |
 | HTTPRoute 建了但 404 | `parentRefs` 名稱要與 Gateway 一致、後端 Service/port 存在；跨 namespace 需 `ReferenceGrant` |
 
 ---
@@ -746,7 +681,6 @@ sudo ETCDCTL_API=3 etcdctl snapshot save /root/etcd-backup-$(date +%Y%m%d%H%M).d
 | Kubernetes | v1.36.5 | 1.36 系列 2026-09 的 patch，EOL 2027-06-28；v1.37 已於 2026-08-26 釋出，本文仍以 1.36 為準 |
 | CRI-O | v1.36 | 需對齊 K8s minor 版本 |
 | Calico | v3.32.2 | Tigera Operator；K8s 1.36 的 `MutatingAdmissionPolicy` 已 GA，不需另開 feature gate |
-| MetalLB | v0.16.1 | manifest 安裝，Layer2 模式 |
 | KubeVirt | v1.8.4 | 官方對齊 K8s v1.35，v1.36 超出正式驗證範圍 |
 | Gateway API | v1.6.0 | Standard channel + Calico Ingress Gateway |
 | TrueNAS CSI | master | 需 TrueNAS SCALE 25.10.0+、K8s 1.26+ |

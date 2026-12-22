@@ -2,5 +2,5 @@ node_modules/
 dist/
 
 # Astro's generated types and content-layer cache. Rebuilt from the repo's
-# own posts, tools, pages and READMEs on every build, so none of it is committed.
+# own markdown on every build, so none of it is committed.
 .astro/

@@ -48,7 +48,7 @@
 | 專案 | 說明 |
 | --- | --- |
 | [k8s_env_init](./container/k8s_env_init) | Kubernetes 節點前置環境（swap、SELinux、核心模組、sysctl），自動判斷 RHEL 或 Debian 家族並逐項驗證 |
-| [k8s_install](./container/k8s_install) | Kubernetes 1.36 叢集部署（CRI-O + Calico），另附 MetalLB / KubeVirt / Gateway API / TrueNAS CSI |
+| [k8s_install](./container/k8s_install) | Kubernetes 1.36 叢集部署（CRI-O + Calico），另附 KubeVirt / Gateway API / TrueNAS CSI；MetalLB 見 [SOP](./sops/kubernetes/metallb.md) |
 | [ollama](./container/ollama) | Ollama + Open WebUI 本地 LLM，預設 NVIDIA GPU 加速，另附 CPU-only override |
 
 ### 🔧 [`script/`](./script) —— 單純的維運腳本
