@@ -10,6 +10,28 @@ export const SECTIONS = [
   { dir: 'notes', label: '筆記' },
 ];
 
+/**
+ * How a folder is named in the sidebar and on the list pages. A folder that is
+ * not listed shows its own name, so a new one needs no change here.
+ */
+const GROUP_LABELS = {
+  kubernetes: 'Kubernetes',
+  proxmox: 'Proxmox VE',
+  linux: 'Linux',
+  windows: 'Windows',
+  AI: 'AI CLI',
+  container: '容器與 Kubernetes',
+  script: '主機維運',
+  tools: '用過的工具',
+};
+export const groupLabel = (dir) => GROUP_LABELS[dir] ?? dir;
+
+/** The section and folder of an entry, from its virtual path. A page may have no folder. */
+export function placeOf(filePath) {
+  const [section, ...path] = filePath.replace('src/content/docs/', '').split('/');
+  return { section: SECTIONS.find((s) => s.dir === section), group: path.length > 1 ? path[0] : '' };
+}
+
 /** Sections whose pages are procedures and carry the status frontmatter. */
 export const PROCEDURE_DIRS = ['sops', 'manuals'];
 

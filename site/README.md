@@ -16,8 +16,8 @@
 | 筆記 | `../notes/<slug>.md`、`../notes/tools/<slug>.md` | `/notes/<slug>/`、`/notes/tools/<slug>/` |
 | 首頁 | `../pages/home.md` | `/` |
 
-- **側邊欄**依資料夾自動產生，新增頁面不用改任何設定。
-- **圖片**放在被引用的檔案旁邊，網站把它們放在 `/media/<repo 路徑>`。
+- **側邊欄**依資料夾自動產生，新增頁面不用改任何設定。資料夾的顯示名稱在 `src/lib/sections.mjs`，沒列出的直接顯示資料夾名。
+- **圖片**放在被引用的檔案旁邊，網站把它們放在 `/media/<repo 路徑>`，PNG 與 JPEG 會另外產生 WebP。單獨成段的圖片會自動編號、加上圖說（取自 alt），點了可以放大。
 - **站名與標語**讀自根 `README.md` 的第一個 `#` 與第一段。
 
 ## 指令
@@ -60,11 +60,16 @@ npm run verify      # 以上全部，依序；CI 跑的同一道關卡
 | `astro.config.mjs` | Starlight 設定、側邊欄、圖片的 `/media/` 路徑 |
 | `scripts/content-sources.mjs` | 純 Node：找出所有內容檔、決定網址、讀站名與部署位置 |
 | `src/content.config.ts` | 把內容載入 Starlight，並檢查 frontmatter |
-| `src/lib/sections.mjs` | 四個區塊的資料夾與名稱 |
+| `src/lib/sections.mjs` | 四個區塊與其下資料夾的顯示名稱 |
 | `src/lib/remark-repo.mjs` | 把 GitHub 的 alert 與相對連結轉成網站的形式 |
-| `src/components/PageTitle.astro` | 標題下方的狀態、適用版本、驗證日期與原廠文件 |
+| `src/lib/rehype-wiki.mjs` | 圖片編號與圖說、圖文並排的步驟、對齊的條列 |
+| `src/lib/images.mjs` | 讀圖片尺寸、產生 WebP |
+| `src/components/PageTitle.astro` | 封面標題，以及下方的狀態、適用版本與更新日期 |
+| `src/components/MarkdownContent.astro` | 段落索引標籤、本頁內容、原廠文件、圖片放大 |
+| `src/components/TwoColumnContent.astro` | 拿掉 Starlight 固定在右側的欄位 |
+| `src/components/HomeIndex.astro`、`EntryList.astro` | 首頁的 SOP 與最近更新、頁面清單 |
 | `src/pages/[section].astro` | `/sops/`、`/scripts/` 等列表頁 |
-| `src/styles/theme.css` | 對 Starlight 預設樣式的調整 |
+| `src/styles/theme.css` | 網站外觀，規則見 `DESIGN.md` |
 | `scripts/verify-content.mjs` | build 前：README 日期、SOP 與手冊的標題順序、指令格式 |
 | `scripts/verify-dist.mjs` | build 後：網址、轉址、連結與錨點、指令內容、sitemap、搜尋索引 |
 
