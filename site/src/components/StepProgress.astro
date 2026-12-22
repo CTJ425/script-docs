@@ -1,0 +1,105 @@
+---
+/**
+ * How far the reader got in a procedure: which steps are marked done, and a line
+ * on top to pick up from. Kept in this browser only. The buttons come from rehype-wiki.mjs.
+ */
+---
+
+<p class="resume" data-pagefind-ignore hidden>
+  <span></span>
+  <time></time>
+  <a href="#_top" hidden></a>
+  <button type="button">清除標記</button>
+</p>
+
+<script>
+  type Done = Record<string, number>;
+  const key = `steps:${location.pathname}`;
+  const steps = [...document.querySelectorAll<HTMLButtonElement>('[data-marks]')].flatMap((button) => {
+    const heading = document.querySelector<HTMLElement>(`[data-step="${button.dataset.marks}"]`);
+    return heading ? [{ button, id: heading.id, name: heading.textContent!.trim() }] : [];
+  });
+  const bar = document.querySelector<HTMLElement>('.resume');
+
+  // Storage can be blocked or hold something else; the marks then last for this visit.
+  const load = (): Done => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+      return saved && typeof saved === 'object' ? saved : {};
+    } catch {
+      return {};
+    }
+  };
+  const save = () => {
+    try {
+      if (Object.keys(done).length) localStorage.setItem(key, JSON.stringify(done));
+      else localStorage.removeItem(key);
+    } catch {}
+  };
+  const when = (time: number) => {
+    const d = new Date(time);
+    const two = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+  };
+
+  let done = load();
+
+  const render = () => {
+    for (const { button, id } of steps) {
+      button.setAttribute('aria-pressed', String(id in done));
+      button.textContent = id in done ? `已完成 ${when(done[id])}` : '標記完成';
+    }
+    // A section is done when each of its steps is.
+    const sections = new Map<string, boolean>();
+    let section = '';
+    for (const h of document.querySelectorAll<HTMLElement>('.sl-markdown-content :is(h2, h3)')) {
+      if (h.tagName === 'H2') section = h.id;
+      if (!h.dataset.step) continue;
+      sections.set(h.id, h.id in done);
+      if (h.id !== section) sections.set(section, (sections.get(section) ?? true) && h.id in done);
+    }
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('.tabs a, .contents a')) {
+      const on = sections.get(decodeURIComponent(a.hash.slice(1))) ?? false;
+      a.toggleAttribute('data-done', on);
+      if (on) a.setAttribute('aria-description', '已完成');
+      else a.removeAttribute('aria-description');
+    }
+
+    const last = steps.findLastIndex(({ id }) => id in done);
+    if (!bar || last < 0) return bar?.setAttribute('hidden', '');
+    const count = steps.filter(({ id }) => id in done).length;
+    const next = steps[last + 1];
+    const link = bar.querySelector('a')!;
+    bar.querySelector('span')!.textContent = `上次完成「${steps[last].name}」（${count}/${steps.length}）`;
+    bar.querySelector('time')!.textContent = when(done[steps[last].id]);
+    link.hidden = !next;
+    if (next) {
+      link.href = `#${next.id}`;
+      link.textContent = `繼續：${next.name}`;
+    }
+  };
+
+  for (const { button, id } of steps) {
+    button.addEventListener('click', () => {
+      if (id in done) delete done[id];
+      else done[id] = Date.now();
+      save();
+      render();
+    });
+  }
+  bar?.querySelector('button')?.addEventListener('click', () => {
+    done = {};
+    save();
+    render();
+  });
+  addEventListener('storage', (e) => {
+    if (e.key !== key) return;
+    done = load();
+    render();
+  });
+  if (steps.length) {
+    render();
+    // Shown on return only: appearing mid-visit would push the page under the reader's finger.
+    if (bar && steps.some(({ id }) => id in done)) bar.hidden = false;
+  }
+</script>

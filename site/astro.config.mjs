@@ -40,7 +40,7 @@ const languageBar = {
   hooks: {
     preprocessMetadata: ({ codeBlock }) => {
       codeBlock.props.frame = 'terminal';
-      codeBlock.props.title ??= codeBlock.language === 'plaintext' ? 'text' : codeBlock.language;
+      codeBlock.props.title ??= !codeBlock.language || codeBlock.language === 'plaintext' ? 'text' : codeBlock.language;
     },
   },
 };
@@ -124,6 +124,7 @@ export default defineConfig({
         PageTitle: './src/components/PageTitle.astro',
         TwoColumnContent: './src/components/TwoColumnContent.astro',
         MarkdownContent: './src/components/MarkdownContent.astro',
+        ThemeSelect: './src/components/ThemeSelect.astro',
       },
       customCss: ['@fontsource-variable/archivo/wght.css', '@fontsource/ibm-plex-mono/400.css', './src/styles/theme.css'],
       expressiveCode: {

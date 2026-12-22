@@ -116,8 +116,7 @@ header.header {
 .header .social-icons::after {
   content: none;
 }
-.header .social-icons a,
-.header starlight-theme-select label {
+.header .social-icons a {
   color: var(--sl-color-white);
 }
 .header :focus-visible {
@@ -157,7 +156,35 @@ button.sl-menu-button.sl-menu-button {
   }
 }
 
-/* Sidebar */
+/* Theme button: only the current mode is shown */
+.theme {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-sm);
+  cursor: pointer;
+}
+.theme:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.theme [data-for] {
+  display: none;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+.theme[data-mode='light'] [data-for='light'],
+.theme[data-mode='dark'] [data-for='dark'],
+.theme[data-mode='auto'] [data-for='auto'] {
+  display: flex;
+}
+
+/* Sidebar: section, folder and page differ in size, weight and indent */
 .sidebar-pane.sidebar-pane {
   border: 0;
 }
@@ -166,12 +193,30 @@ button.sl-menu-button.sl-menu-button {
   border: 0;
   padding: 0;
 }
+.sidebar-content .top-level > li + li {
+  margin-top: 1.75rem;
+}
+.sidebar-content .top-level > li > details > summary {
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--edge);
+}
+.sidebar-content .large {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+.sidebar-content ul ul > li > details > summary {
+  margin-top: 0.75rem;
+}
 .sidebar-content ul ul .large {
-  font-size: var(--sl-text-sm);
-  color: var(--sl-color-gray-3);
+  font-size: 1.0625rem;
+  font-weight: 700;
 }
 .sidebar-content a {
   border-radius: 0;
+  font-size: 0.9375rem;
+}
+.sidebar-content ul ul ul a {
+  padding-inline-start: 1.25rem;
 }
 .sidebar-content a[aria-current='page'],
 .sidebar-content a[aria-current='page']:hover {
@@ -181,6 +226,18 @@ button.sl-menu-button.sl-menu-button {
 @media (max-width: 49.99rem) {
   .sidebar-content a {
     padding-block: 0.6em;
+    font-size: 1rem;
+  }
+  /* The theme button, above the long list of pages */
+  .sidebar-content > :has(.mobile-preferences) {
+    order: -1;
+  }
+  .sidebar-content .mobile-preferences {
+    border: 0;
+    padding: 0;
+  }
+  .mobile-preferences .social-icons a {
+    color: var(--sl-color-white);
   }
 }
 
@@ -436,6 +493,93 @@ button.sl-menu-button.sl-menu-button {
   color: var(--sl-color-white);
 }
 
+/* Steps marked done */
+.mark {
+  margin-top: 1.25rem;
+}
+.mark button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem 0 0.7rem;
+  border: 2px solid var(--edge);
+  background: none;
+  color: var(--sl-color-white);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.mark button:hover {
+  background: var(--sl-color-gray-6);
+}
+.mark button::before {
+  content: '';
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid currentColor;
+}
+.mark button[aria-pressed='true'] {
+  background: var(--sl-color-white);
+  color: var(--sl-color-black);
+}
+.mark button[aria-pressed='true']::before,
+:is(.tabs, .contents) a[data-done]::before {
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8.5l4 4 8-9' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E");
+  content: '';
+  border: 0;
+  background: currentColor;
+  mask: var(--check) center / contain no-repeat;
+}
+:is(.tabs, .contents) a[data-done]::before {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline-end: 0.35em;
+}
+.resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+  max-width: 60rem;
+  margin-bottom: 1.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 2px solid var(--edge);
+  font-variant-numeric: tabular-nums;
+}
+.resume[hidden] {
+  display: none;
+}
+.resume time {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  white-space: nowrap;
+}
+.resume a {
+  padding-block: 0.4rem;
+  color: var(--sl-color-text-accent);
+  font-weight: 700;
+}
+.resume button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+@media print {
+  .mark,
+  .resume {
+    display: none;
+  }
+}
+
 /* Lists of pages */
 .entries {
   list-style: none;
@@ -515,6 +659,9 @@ button.sl-menu-button.sl-menu-button {
 }
 
 /* Code */
+.sl-markdown-content li > .expressive-code {
+  margin-block: 0.75rem;
+}
 .expressive-code .frame {
   border: 2px solid var(--edge);
 }
@@ -651,4 +798,12 @@ button.sl-menu-button.sl-menu-button {
 .pagination-links .link-title {
   font-size: var(--sl-text-lg);
   font-weight: 700;
+}
+
+/* These buttons do nothing without scripts. */
+@media (scripting: none) {
+  .mark,
+  .theme {
+    display: none;
+  }
 }

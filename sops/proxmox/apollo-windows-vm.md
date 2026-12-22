@@ -1,9 +1,10 @@
 ---
 title: 部署 Apollo 串流主機（Windows VM）
 description: 把 Proxmox VE 上 Windows VM 的串流主機從 Sunshine 換成 Apollo，並依客戶端解析度自動設定 DPI。
-status: draft
+status: verified
 appliesTo: [Windows Server 2025, Apollo v0.4.6, Proxmox VE]
 updated: 2026-12-22
+verified: 2026-10-21
 source:
   - title: Apollo
     url: https://github.com/ClassicOldSong/Apollo
@@ -26,11 +27,11 @@ tags: [proxmox, windows, streaming]
 
 這份流程的測試環境：
 
-| 主機 | GPU | 編碼器 | 備註 |
+| 主機（代稱） | GPU | 編碼器 | 備註 |
 | :--- | :--- | :--- | :--- |
-| WinClient01 | Intel UHD 770 SR-IOV VF | Quick Sync（`h264_qsv` / `hevc_qsv`） | AV1 只能解碼，啟動時的 `av1_qsv` 錯誤可忽略 |
-| WinClient03 | RTX 3060（直通） | NVENC | |
-| WinClient04 | GT 1030（直通） | 軟體編碼（`libx264`） | GT 1030 沒有 NVENC；這台只開 H.264 |
+| VM-A | Intel UHD 770 SR-IOV VF | Quick Sync（`h264_qsv` / `hevc_qsv`） | AV1 只能解碼，啟動時的 `av1_qsv` 錯誤可忽略 |
+| VM-B | RTX 3060（直通） | NVENC | |
+| VM-C | GT 1030（直通） | 軟體編碼（`libx264`） | GT 1030 沒有 NVENC；這台只開 H.264 |
 
 - 作業系統：Windows Server 2025 Standard（26100）。
 - Apollo：**v0.4.6**（2025-07-13，最後一版正式版；之後只有 2025-08 的 `v0.4.7-alpha.1`，上游一年多沒有新版）。
@@ -120,9 +121,9 @@ global_prep_cmd = [{"do":"C:\\ProgramData\\ApolloDpi\\set-dpi.exe","undo":"","el
 
 | 主機 | 另外加的設定 |
 | :--- | :--- |
-| WinClient01 | `encoder = quicksync` |
-| WinClient03 | （不用加，自動選到 NVENC） |
-| WinClient04 | `encoder = software`、`hevc_mode = 1`、`av1_mode = 1`（只宣告 H.264） |
+| VM-A | `encoder = quicksync` |
+| VM-B | （不用加，自動選到 NVENC） |
+| VM-C | `encoder = software`、`hevc_mode = 1`、`av1_mode = 1`（只宣告 H.264） |
 
 - `headless_mode = enabled`：不論客戶端是誰、選哪個 app，一律用虛擬螢幕，解析度與更新率照客戶端的要求建立。官方 Moonlight 不會送 `virtualDisplay=1`，沒有這行的話選 `Desktop` 不保證會走虛擬螢幕。
 - `hevc_mode = 1` / `av1_mode = 1`：不對客戶端宣告 HEVC / AV1，客戶端只能用 H.264。

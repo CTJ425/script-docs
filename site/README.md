@@ -66,6 +66,9 @@ npm run verify      # 以上全部，依序；CI 跑的同一道關卡
 | `src/lib/images.mjs` | 讀圖片尺寸、產生 WebP |
 | `src/components/PageTitle.astro` | 封面標題，以及下方的狀態、適用版本與更新日期 |
 | `src/components/MarkdownContent.astro` | 段落索引標籤、本頁內容、原廠文件、圖片放大 |
+| `src/components/StepProgress.astro` | 標記做到哪一步，下次打開時提示從哪裡繼續 |
+| `src/components/ThemeSelect.astro` | 主題按鈕，依淺色、深色、自動輪流切換 |
+| `src/content/i18n/zh-TW.json` | 搜尋視窗的中文字樣 |
 | `src/components/TwoColumnContent.astro` | 拿掉 Starlight 固定在右側的欄位 |
 | `src/components/HomeIndex.astro`、`EntryList.astro` | 首頁的 SOP 與最近更新、頁面清單 |
 | `src/pages/[section].astro` | `/sops/`、`/scripts/` 等列表頁 |
