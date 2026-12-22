@@ -37,20 +37,40 @@ jobs:
           done < <(find . -name '*.sh' -not -path './site/node_modules/*' -print0)
           exit $fail
 
+      # Every script is covered unless listed here. These two are installed onto
+      # the template VM by seal-rhel-template.sh and take no arguments: one is a
+      # login hook, the other an interactive wizard.
       - name: Scripts must be executable and expose --help
         run: |
           fail=0
-          for f in script/RHEL-Family-Temp/seal-rhel-template.sh \
-                   container/k8s_env_init/k8s_env_initialization.sh \
-                   container/k8s_install/k8s_cluster_install.sh \
-                   script/pve_link_iso/pve_link_iso.sh \
-                   script/pve-antivm/pve_antivm_create.sh \
-                   script/deploy-supabase/deploy-supabase.sh \
-                   AI/skill/install.sh; do
+          while IFS= read -r f; do
+            case "$f" in
+              script/RHEL-Family-Temp/99-firstboot.sh|script/RHEL-Family-Temp/initial-setup.sh) continue ;;
+            esac
             [ -x "$f" ] || { echo "::error file=$f::not executable (chmod +x)"; fail=1; }
-            bash "$f" --help >/dev/null 2>&1 || { echo "::error file=$f::--help failed"; fail=1; }
-          done
+            # Look before running: a script without the flag would do its real work.
+            grep -q -- '--help' "$f" || { echo "::error file=$f::no --help option"; fail=1; continue; }
+            timeout 10 bash "$f" --help </dev/null >/dev/null 2>&1 || { echo "::error file=$f::--help failed"; fail=1; }
+          done < <(git ls-files '*.sh')
           exit $fail
+
+  tests:
+    name: Usage HUD tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: agy_usage_hud
+        run: python3 AI/agy_usage_hud/test_statusline.py
+
+      # The plugin's suite runs in Claude Code's own test host; no login needed.
+      - name: claudecode_usage_hub
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin test AI/claudecode_usage_hub
 
   skills:
     name: Claude Code skills
@@ -140,39 +160,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # A repo rename silently breaks every documented curl command, and the
-      # failure only shows up for whoever copy-pastes it. Check them here.
+      # Resolved against this checkout, not over the network: a file added in a
+      # pull request is not on main yet, and one it deletes still is.
       - name: raw.githubusercontent URLs must point at this repo and resolve
         run: |
           fail=0
-          urls=$(grep -rhoE 'https://raw\.githubusercontent\.com/[^ )"'"'"'}{]+' \
-                   --include='*.md' --include='*.sh' . \
-                 | grep -F "${GITHUB_REPOSITORY}" | sort -u)
+          urls=$(git grep -hoE 'https://raw\.githubusercontent\.com/[^ )"'"'"'`}{\\]+' \
+                   -- '*.md' '*.sh' '*.ps1' '*.bat' \
+                 | grep -F "/${GITHUB_REPOSITORY}/" | sort -u)
           if [ -z "$urls" ]; then
             echo "::error::no raw URLs found for ${GITHUB_REPOSITORY} — did the repo move?"
             exit 1
           fi
+          prefix="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/"
           for u in $urls; do
-            # Installers hold a *base* URL and append the filename at runtime
-            # (so a fork can point AGY_HUD_RAW_BASE / USAGE_HUB_RAW_BASE
-            # elsewhere). raw.githubusercontent has no directory listing, so a
-            # base always 404s on its own — probe the README that lives in it,
-            # which still proves the path exists at this commit.
-            case "$u" in
-              *.sh|*.ps1|*.py|*.js|*.mjs|*.cs|*.conf|*.bat|*.md|*.yml|*.yaml|*.json) target="$u" ;;
-              *) target="$u/README.md" ;;
-            esac
-            code=$(curl -s -o /dev/null -w '%{http_code}' "$target")
-            if [ "$code" = "200" ]; then
-              echo "ok   $target"
+            path="${u#"$prefix"}"
+            if [ "$path" = "$u" ]; then
+              echo "::error::$u does not point at main"
+              fail=1
+              continue
+            fi
+            # Installers hold a *base* URL and append the filename at runtime, so
+            # a path that is a folder here is checked by the README that lives in it.
+            [ -d "$path" ] && path="${path%/}/README.md"
+            if git ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
+              echo "ok   $path"
             else
-              echo "::error::HTTP $code for $target"
+              echo "::error::$u names a file that is not in the repo"
               fail=1
             fi
           done
           # Any raw URL naming a *different* CTJ425 repo is a leftover after the move.
-          if grep -rhoE 'https://raw\.githubusercontent\.com/CTJ425/[^/]+' \
-               --include='*.md' --include='*.sh' . \
+          if git grep -hoE 'https://raw\.githubusercontent\.com/CTJ425/[^/]+' \
+               -- '*.md' '*.sh' '*.ps1' '*.bat' \
              | sort -u | grep -v "CTJ425/${GITHUB_REPOSITORY#*/}$"; then
             echo "::error::the URLs above reference a different repository"
             fail=1

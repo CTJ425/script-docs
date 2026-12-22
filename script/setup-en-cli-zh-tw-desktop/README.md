@@ -1,6 +1,6 @@
 # 終端機英文訊息、桌面環境維持中文
 
-> 最後更新：2026-12-09
+> 最後更新：2026-12-22
 
 讓終端機（CLI）指令的輸出訊息變成英文，方便查資料、貼錯誤訊息，同時桌面環境（GNOME 選單、Nautilus 檔案總管）維持繁體中文不受影響。
 
@@ -15,6 +15,8 @@
 ```bash
 curl -fsSL https://raw.githubusercontent.com/CTJ425/script-docs/main/script/setup-en-cli-zh-tw-desktop/setup-en-cli-zh-tw-desktop.sh | bash
 ```
+
+想先看腳本會做什麼，在指令結尾改用 `| bash -s -- --help`，只顯示說明、不做變更。
 
 執行完成後，**完整登出目前的 GNOME 工作階段再重新登入**，桌面環境才會套用新的英文資料夾路徑。
 
