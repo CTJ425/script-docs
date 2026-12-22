@@ -180,7 +180,7 @@ cat /tmp/agy_statusline_payload.log | python3 ~/.gemini/antigravity-cli/statusli
 
 ## 第四章：單元測試與迴歸維護 (Unit Testing & Regression Maintenance)
 
-本專案附帶自動化測試套件 `test_statusline.py`，包含 9 大層級共 47 個邊界測試案例。在對 `statusline_hud.py` 進行任何修改或擴充時，必須執行此測試套件以確保沒有引入迴歸 (Regression)。
+本專案附帶自動化測試套件 `test_statusline.py`，依 Tier 0-13 分級，共 149 項檢查。在對 `statusline_hud.py` 進行任何修改或擴充時，必須執行此測試套件以確保沒有引入迴歸 (Regression)。
 
 > [!IMPORTANT]
 > **Tier 0 是這套測試唯一的地基**：它把第三章攔截到的真實載荷原封不動重播。上一版測試整套建立在臆造的 schema 上，25/25 全綠但狀態列在 TUI 裡是壞的——新增案例時請從真實載荷出發，不要從想像的欄位出發。

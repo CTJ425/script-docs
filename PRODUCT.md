@@ -66,8 +66,9 @@ verified, and the script pages are the repository's own files.**
    There is no second copy of the prose, so the page and GitHub cannot disagree.
    `verify-dist` recomputes a fingerprint of the file's bytes and compares it to the
    one on the page.
-2. **Rehearsable.** Every script that changes host state supports `--help` and
-   `--dry-run`. The command window shows the flag when it is in the command.
+2. **Rehearsable where supported.** Scripts that change host state support `--help`,
+   and `--dry-run` where it is implemented; a script without it says in its README what
+   it changes. The command window shows the flag when it is in the command.
 3. **CI-gated.** Shell syntax and ShellCheck, Docker Compose configs, and whether
    every `raw.githubusercontent.com` command in the docs still resolves are each
    verified in CI.

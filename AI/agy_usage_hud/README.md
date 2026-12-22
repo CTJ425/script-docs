@@ -1,6 +1,6 @@
 # AGY Usage HUD
 
-> 最後更新：2026-10-12
+> 最後更新：2026-12-22
 
 專為 **Antigravity CLI (`agy`)** TUI 設計的純 ASCII 狀態列，監控 **Context Window (會話上下文)**、**5 小時滾動視窗** 與 **每週** 的 AI 配額使用率與重置倒數。
 
@@ -156,7 +156,7 @@ Gemini 3.6 Flash (High) | Ctx 19.9k | 5h ~73.1% (59m) | Wk ~27.5% (2d07h)
 ## 驗證
 
 ```bash
-# 1. 完整邊界測試套件（138 案例，Tier 0-13）
+# 1. 完整邊界測試套件（149 項，Tier 0-13）
 python3 ./test_statusline.py
 
 # 2. 管道模擬 agy 實際送出的載荷（欄位取自 agy 1.1.8 實測）
@@ -180,7 +180,7 @@ python3 -c "import json,os; p=os.path.expanduser('~/.gemini/antigravity-cli/sett
 | 檔案 | 用途 |
 |---|---|
 | [statusline_hud.py](./statusline_hud.py) | 狀態列主腳本 |
-| [test_statusline.py](./test_statusline.py) | 邊界測試套件（Tier 0-13，138 案例，含 agy 1.1.8 實測 payload）|
+| [test_statusline.py](./test_statusline.py) | 邊界測試套件（Tier 0-13，149 項，含 agy 1.1.8 實測 payload）|
 | [setup.sh](./setup.sh) | 一鍵安裝（下載 + 合併寫入 `settings.json`）|
 | [SPEC.md](./SPEC.md) | 設計決策與資料契約 |
 | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md) | 疑難排解 |
