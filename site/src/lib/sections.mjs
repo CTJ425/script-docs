@@ -27,6 +27,8 @@ const GROUP_LABELS = {
   f5: 'F5',
   netbackup: 'NetBackup',
   vmware: 'VMware vSphere',
+  openshift: 'OpenShift',
+  cisco: 'Cisco',
   AI: 'AI CLI',
   container: '容器與 Kubernetes',
   script: '主機維運',
