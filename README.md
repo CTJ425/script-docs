@@ -92,6 +92,38 @@ Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程
 | [Veeam 9.5 備份與還原 SQL Server 2014 資料庫](./sops/veeam/veeam-95-mssql.md) | 歷史紀錄（Veeam 9.5）：應用程式感知、交易記錄截斷與時間點資料庫還原 |
 | [Veeam Backup & Replication 9.5 升級與組態備份還原](./sops/veeam/veeam-95-upgrade.md) | 歷史紀錄（Veeam 9.5）：組態備份、8.0 U3／9.0 升級至 9.5 與元件更新 |
 
+### Nutanix
+
+| SOP | 說明 |
+| --- | --- |
+| [使用 Foundation 部署 Nutanix 新叢集](./sops/nutanix/foundation-install.md) | 規劃 IP 與 IPMI、以 Foundation 5.11 映像建立叢集並跑 NCC 檢查 |
+| [Nutanix 叢集安裝後基礎設定](./sops/nutanix/post-install.md) | 設定密碼、DNS、NTP、儲存容器、Rebuild Capacity、SMTP、Pulse、NCC 與 LCM Inventory |
+| [Nutanix 單節點維護模式與整座叢集關機／開機](./sops/nutanix/maintenance-and-shutdown.md) | Web／CLI 擇一進出維護模式，以及整座 AHV 叢集安全關機與開機順序 |
+| [變更 Nutanix AHV 主機與 Prism Central IP 位址](./sops/nutanix/change-ip.md) | 以 `nmcli` 改 AHV IP、以 `external_ip_reconfig` 改 Prism Central IP（不含 CVM IP） |
+| [使用 LCM 進行 Nutanix 軟體與韌體升級](./sops/nutanix/lcm-upgrade.md) | 升級前 NCC、LCM Inventory、連網與 Dark Site 升級順序 |
+| [使用 Nutanix Move 從 VMware ESXi 遷移虛擬機至 AHV](./sops/nutanix/move-migration.md) | 前置條件、VirtIO、CBT／快照注意事項、Cutover 切換與回復 |
+| [安裝 Nutanix Community Edition 2.1（僅限實驗環境）](./sops/nutanix/community-edition.md) | 實驗用 CE 2.1 硬體規格、裸機安裝與叢集建立 |
+
+### Arcfra
+
+| SOP | 說明 |
+| --- | --- |
+| [部署 Arcfra ACOS 叢集與 AOC（AECP 6.3）](./sops/arcfra/aecp-install.md) | 規劃硬體與 10 Gbps 網路、安裝 ACOS 6.3.0 與部署 AOC |
+| [Arcfra AECP 6.3 安裝後基礎設定](./sops/arcfra/post-install.md) | 更新授權、VM 網路、CPU 相容性、VirtIO／VMTools、巡檢與 SMTP 告警 |
+
+### F5
+
+| SOP | 說明 |
+| --- | --- |
+| [F5 BIG-IP HA 雙機系統軟體升級](./sops/f5/bigip-ha-upgrade.md) | 核對升級路徑與 Service Check Date、備份 UCS、先升 Standby 磁區切換與退回 |
+
+### NetBackup
+
+| SOP | 說明 |
+| --- | --- |
+| [在 RHEL 安裝 NetBackup 11.3 Primary Server](./sops/netbackup/primary-server-install.md) | 設定主機名稱、`nbwebsvc`、必要 TCP 連接埠、安裝與 Catalog 備份 |
+| [NetBackup 11.3 VMware 與 SQL Server 備份還原](./sops/netbackup/vmware-and-mssql-backup.md) | VMware 保護計畫／還原，以及 SQL Server 智慧政策與 `WITH RECOVERY` 處理 |
+
 ---
 
 ## 腳本
