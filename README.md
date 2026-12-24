@@ -64,6 +64,34 @@ Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程
 | [回收 Ceph RBD 空間（fstrim 與 discard）](./sops/ceph/rbd-space-reclaim.md) | 使用 `rbd du`、`fstrim` 與 `fstrim.timer` 回收 RBD 閒置空間 |
 | [處理 Ceph OSD Near Full 與 Full 告警](./sops/ceph/osd-near-full.md) | 排查 OSD 偏斜或容量不足，安全調整並還原滿載比例 |
 
+### NetApp
+
+| SOP | 說明 |
+| --- | --- |
+| [NetApp 7-Mode 更換故障硬碟](./sops/netapp/7mode-replace-disk.md) | 歷史紀錄（Data ONTAP 8.2 7-Mode）：確認故障硬碟、亮燈定位、更換與指派 |
+| [NetApp 7-Mode 線上新增磁碟擴充櫃（Hot-Add）](./sops/netapp/7mode-add-disk-shelf.md) | 歷史紀錄（Data ONTAP 8.2 7-Mode）：單路徑輪流接線、指派硬碟與擴充 aggregate |
+| [NetApp 7-Mode 設定 Volume SnapMirror 與 DR 演練](./sops/netapp/7mode-snapmirror.md) | 歷史紀錄（Data ONTAP 8.2 7-Mode）：建立 Volume SnapMirror 與 quiesce／break／resync 演練 |
+| [NetApp 7-Mode 不中斷升級（Minor NDU）與降版限制](./sops/netapp/7mode-ndu-upgrade.md) | 歷史紀錄（Data ONTAP 8.2 7-Mode）：HA 雙控制器小版本不中斷升級與事後還原 |
+
+### Windows
+
+| SOP | 說明 |
+| --- | --- |
+| [Windows Server 2012 R2 建立 Active Directory 網域控制站](./sops/windows/ad-ds-2012r2.md) | 歷史紀錄（Windows Server 2012 R2）：安裝 AD DS／DNS 與建立新樹系 |
+| [Windows Server 2012 R2 設定 DFS 命名空間與複寫](./sops/windows/dfs-2012r2.md) | 歷史紀錄（Windows Server 2012 R2）：建立網域型命名空間與雙節點 DFS 複寫 |
+| [Windows Server 2012 R2 安裝 SQL Server 2014 單機版](./sops/windows/mssql-2014-standalone.md) | 歷史紀錄（SQL Server 2014）：補裝 .NET Framework 3.5 與單機預設執行個體安裝 |
+| [Windows Server 2012 R2 建置 SQL Server 2014 容錯移轉叢集（FCI）](./sops/windows/mssql-2014-failover-cluster.md) | 歷史紀錄（SQL Server 2014）：實驗用 iSCSI 共用儲存、WSFC、MSDTC 與雙節點 FCI |
+
+### Veeam
+
+| SOP | 說明 |
+| --- | --- |
+| [Veeam Backup & Replication 9.5 安裝與 Linux 備份存放庫設定](./sops/veeam/veeam-95-install.md) | 歷史紀錄（Veeam 9.5）：安裝主程式並以 SSH／Perl 建立 Linux Backup Repository |
+| [Veeam 9.5 備份與還原 Exchange 2013 信箱項目](./sops/veeam/veeam-95-exchange-restore.md) | 歷史紀錄（Veeam 9.5）：Exchange 2013 虛擬機備份與 Veeam Explorer 郵件還原 |
+| [Veeam 9.5 備份與還原 Hyper-V 虛擬機](./sops/veeam/veeam-95-hyperv.md) | 歷史紀錄（Veeam 9.5）：Hyper-V 獨立主機整機備份與還原（含實驗巢狀虛擬化註記） |
+| [Veeam 9.5 備份與還原 SQL Server 2014 資料庫](./sops/veeam/veeam-95-mssql.md) | 歷史紀錄（Veeam 9.5）：應用程式感知、交易記錄截斷與時間點資料庫還原 |
+| [Veeam Backup & Replication 9.5 升級與組態備份還原](./sops/veeam/veeam-95-upgrade.md) | 歷史紀錄（Veeam 9.5）：組態備份、8.0 U3／9.0 升級至 9.5 與元件更新 |
+
 ---
 
 ## 腳本
