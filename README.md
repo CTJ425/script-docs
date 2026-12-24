@@ -15,7 +15,7 @@ Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程
 | 內容 | 放在哪 | 什麼時候放這裡 |
 | --- | --- | --- |
 | SOP | [`sops/<領域>/`](./sops) | 自己會照著做的程序，有步驟、驗證與復原 |
-| 原廠手冊 | `manuals/<產品>/` | 把原廠的安裝或維護文件濃縮成重點，並連回原文 |
+| 原廠手冊 | [`manuals/<產品>/`](./manuals) | 把原廠的安裝或維護文件濃縮成重點，並連回原文 |
 | 腳本 | `AI/`、`container/`、`script/` | 資料夾裡有可以執行的東西，說明寫在 `README.md` |
 | 筆記 | [`notes/`](./notes)、[`notes/tools/`](./notes/tools) | 背景、設計決策、踩坑紀錄，以及用過的工具 |
 
@@ -147,6 +147,58 @@ Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程
 | SOP | 說明 |
 | --- | --- |
 | [設定 Cisco Catalyst 9500 StackWise Virtual（SVL）](./sops/cisco/c9500-stackwise-virtual.md) | 兩台 C9500／HP 事前檢查、預先 renumber、SVL／Fast Hello DAD、驗證與解除 |
+
+---
+
+## 原廠手冊
+
+### NVIDIA
+
+| 手冊 | 說明 |
+| --- | --- |
+| [NVIDIA 驅動程式與 CUDA Toolkit（Linux）](./manuals/nvidia/driver-cuda.md) | Ubuntu、Debian、RHEL 家族的安裝、鎖定版本、升級與移除 |
+| [DGX OS 8 安裝、升級與重灌](./manuals/nvidia/dgx-os.md) | DGX 主機的首次開機、更新、重灌與大版本升級 |
+| [DGX Spark 首次設定、更新與復原](./manuals/nvidia/dgx-spark.md) | 首次設定、雙機互連、更新與還原出廠 |
+
+### NetApp
+
+| 手冊 | 說明 |
+| --- | --- |
+| [ONTAP 9 叢集初始設定與磁碟維護](./manuals/netapp/ontap-cluster.md) | 建立叢集、更換故障磁碟、熱備與加碟 |
+| [ONTAP 9 不中斷升級](./manuals/netapp/ontap-upgrade.md) | 升級路徑、升級前檢查、執行與確認 |
+| [ONTAP SnapMirror 異地複寫與切換](./manuals/netapp/ontap-snapmirror.md) | 叢集對等、複寫、災難切換與切回 |
+| [NetApp Trident（ONTAP 的 Kubernetes CSI）](./manuals/netapp/trident.md) | Kubernetes 使用 ONTAP 儲存的 CSI 安裝、設定與升級 |
+
+### HPE
+
+| 手冊 | 說明 |
+| --- | --- |
+| [HPE VM Essentials（HVM 叢集）](./manuals/hpe/vm-essentials.md) | 主機安裝、Manager 部署、叢集維護與升級 |
+
+### VMware vSphere
+
+| 手冊 | 說明 |
+| --- | --- |
+| [VMware vSAN 8 建置與維運](./manuals/vmware/vsan.md) | 需求、建立叢集、維護模式、整座關機與升級 |
+| [VMware Live Site Recovery 9 災難復原](./manuals/vmware/live-site-recovery.md) | 站台配對、保護群組、演練、切換與切回（原 Site Recovery Manager） |
+
+### OpenStack
+
+| 手冊 | 說明 |
+| --- | --- |
+| [用 Kolla Ansible 部署 OpenStack](./manuals/openstack/kolla-ansible.md) | 單機評估或多節點部署、設定變更、版本升級 |
+
+### Palo Alto Networks
+
+| 手冊 | 說明 |
+| --- | --- |
+| [PAN-OS 升級與降版](./manuals/paloalto/pan-os-upgrade.md) | 升級路徑、設定備份、單機與 HA 升級、降版 |
+
+### Fortinet
+
+| 手冊 | 說明 |
+| --- | --- |
+| [FortiGate 設定備份與 FortiOS 升級](./manuals/fortinet/fortios-upgrade.md) | 備份還原、升級路徑、HA 升級、自動更新 |
 
 ---
 
