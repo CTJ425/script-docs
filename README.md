@@ -1,6 +1,6 @@
 # ivan note
 
-> 最後更新：2026-12-22
+> 最後更新：2026-12-24
 
 Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程中寫出來的腳本。
 
@@ -46,6 +46,95 @@ Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程
 | SOP | 說明 |
 | --- | --- |
 | [部署 Apollo 串流主機](./sops/proxmox/apollo-windows-vm.md) | 把 Windows VM 的串流主機換成 Apollo，並自動設定 DPI |
+
+### Linux
+
+| SOP | 說明 |
+| --- | --- |
+| [設定 chrony 時間同步](./sops/linux/chrony.md) | 設定 RHEL 9 家族 chrony 用戶端指向內部 NTP 伺服器 |
+| [設定 Linux NIC Bonding（nmcli）](./sops/linux/nic-bonding.md) | 使用 `nmcli` 建立 `active-backup` 或 `802.3ad` 網路介面彙總 |
+| [架設 BIND 內部 DNS 伺服器](./sops/linux/bind-dns.md) | 以 `named` 架設限內網使用的遞迴兼內部權威 DNS |
+| [建立內部私有 CA 與 Apache TLS](./sops/linux/private-ca-apache-tls.md) | 建立單層內部 Root CA、簽發含 SAN 的憑證並設定 Apache `mod_ssl` |
+| [建置 Pacemaker 雙節點 VIP 高可用叢集](./sops/linux/pacemaker-vip.md) | 以 `pcs` 建立含 IPMI fencing 的雙節點 VIP 高可用叢集 |
+| [架設 RHEL 9 PXE 與 Kickstart 網路安裝伺服器](./sops/linux/rhel-pxe-kickstart.md) | 以 UEFI PXE＋HTTP＋Kickstart 建立自動化安裝伺服器（含官方範例勘誤） |
+
+### Ceph
+
+| SOP | 說明 |
+| --- | --- |
+| [回收 Ceph RBD 空間（fstrim 與 discard）](./sops/ceph/rbd-space-reclaim.md) | 使用 `rbd du`、`fstrim` 與 `fstrim.timer` 回收 RBD 閒置空間 |
+| [處理 Ceph OSD Near Full 與 Full 告警](./sops/ceph/osd-near-full.md) | 排查 OSD 偏斜或容量不足，安全調整並還原滿載比例 |
+| [更換 Ceph 故障 OSD（cephadm）](./sops/ceph/replace-osd.md) | 分辨故障、確認資料安全、以 `ceph orch osd rm --replace` 保留 ID 更換新碟 |
+| [修復 Ceph inconsistent PG](./sops/ceph/repair-inconsistent-pg.md) | 先查不一致物件與硬碟健康再決定修復，並重新 deep scrub 驗證 |
+| [建立 Ceph Erasure-Coded Pool（給 RBD 與 CephFS）](./sops/ceph/erasure-coded-pool.md) | 建立 `k=4 m=2` EC pool、`allow_ec_overwrites` 與選用 Tentacle 最佳化 |
+| [使用 NFS 匯出 CephFS（cephadm）](./sops/ceph/cephfs-nfs-export.md) | 以 `ceph nfs` 匯出 subvolume、限制 `--client_addr` 與 `--squash` |
+| [部署 Ceph RGW 與建立 S3 使用者（cephadm）](./sops/ceph/rgw-s3.md) | 部署單站台 RGW（TLS／選用 ingress VIP）、安全建立 S3 使用者與 quota |
+
+### NetApp
+
+| SOP | 說明 |
+| --- | --- |
+| [NetApp 7-Mode 更換故障硬碟](./sops/netapp/7mode-replace-disk.md) | 歷史紀錄（Data ONTAP 8.2 7-Mode）：確認故障硬碟、亮燈定位、更換與指派 |
+| [NetApp 7-Mode 線上新增磁碟擴充櫃（Hot-Add）](./sops/netapp/7mode-add-disk-shelf.md) | 歷史紀錄（Data ONTAP 8.2 7-Mode）：單路徑輪流接線、指派硬碟與擴充 aggregate |
+| [NetApp 7-Mode 設定 Volume SnapMirror 與 DR 演練](./sops/netapp/7mode-snapmirror.md) | 歷史紀錄（Data ONTAP 8.2 7-Mode）：建立 Volume SnapMirror 與 quiesce／break／resync 演練 |
+| [NetApp 7-Mode 不中斷升級（Minor NDU）與降版限制](./sops/netapp/7mode-ndu-upgrade.md) | 歷史紀錄（Data ONTAP 8.2 7-Mode）：HA 雙控制器小版本不中斷升級與事後還原 |
+
+### Windows
+
+| SOP | 說明 |
+| --- | --- |
+| [Windows Server 2012 R2 建立 Active Directory 網域控制站](./sops/windows/ad-ds-2012r2.md) | 歷史紀錄（Windows Server 2012 R2）：安裝 AD DS／DNS 與建立新樹系 |
+| [Windows Server 2012 R2 設定 DFS 命名空間與複寫](./sops/windows/dfs-2012r2.md) | 歷史紀錄（Windows Server 2012 R2）：建立網域型命名空間與雙節點 DFS 複寫 |
+| [Windows Server 2012 R2 安裝 SQL Server 2014 單機版](./sops/windows/mssql-2014-standalone.md) | 歷史紀錄（SQL Server 2014）：補裝 .NET Framework 3.5 與單機預設執行個體安裝 |
+| [Windows Server 2012 R2 建置 SQL Server 2014 容錯移轉叢集（FCI）](./sops/windows/mssql-2014-failover-cluster.md) | 歷史紀錄（SQL Server 2014）：實驗用 iSCSI 共用儲存、WSFC、MSDTC 與雙節點 FCI |
+
+### Veeam
+
+| SOP | 說明 |
+| --- | --- |
+| [Veeam Backup & Replication 9.5 安裝與 Linux 備份存放庫設定](./sops/veeam/veeam-95-install.md) | 歷史紀錄（Veeam 9.5）：安裝主程式並以 SSH／Perl 建立 Linux Backup Repository |
+| [Veeam 9.5 備份與還原 Exchange 2013 信箱項目](./sops/veeam/veeam-95-exchange-restore.md) | 歷史紀錄（Veeam 9.5）：Exchange 2013 虛擬機備份與 Veeam Explorer 郵件還原 |
+| [Veeam 9.5 備份與還原 Hyper-V 虛擬機](./sops/veeam/veeam-95-hyperv.md) | 歷史紀錄（Veeam 9.5）：Hyper-V 獨立主機整機備份與還原（含實驗巢狀虛擬化註記） |
+| [Veeam 9.5 備份與還原 SQL Server 2014 資料庫](./sops/veeam/veeam-95-mssql.md) | 歷史紀錄（Veeam 9.5）：應用程式感知、交易記錄截斷與時間點資料庫還原 |
+| [Veeam Backup & Replication 9.5 升級與組態備份還原](./sops/veeam/veeam-95-upgrade.md) | 歷史紀錄（Veeam 9.5）：組態備份、8.0 U3／9.0 升級至 9.5 與元件更新 |
+
+### Nutanix
+
+| SOP | 說明 |
+| --- | --- |
+| [使用 Foundation 部署 Nutanix 新叢集](./sops/nutanix/foundation-install.md) | 規劃 IP 與 IPMI、以 Foundation 5.11 映像建立叢集並跑 NCC 檢查 |
+| [Nutanix 叢集安裝後基礎設定](./sops/nutanix/post-install.md) | 設定密碼、DNS、NTP、儲存容器、Rebuild Capacity、SMTP、Pulse、NCC 與 LCM Inventory |
+| [Nutanix 單節點維護模式與整座叢集關機／開機](./sops/nutanix/maintenance-and-shutdown.md) | Web／CLI 擇一進出維護模式，以及整座 AHV 叢集安全關機與開機順序 |
+| [變更 Nutanix AHV 主機與 Prism Central IP 位址](./sops/nutanix/change-ip.md) | 以 `nmcli` 改 AHV IP、以 `external_ip_reconfig` 改 Prism Central IP（不含 CVM IP） |
+| [使用 LCM 進行 Nutanix 軟體與韌體升級](./sops/nutanix/lcm-upgrade.md) | 升級前 NCC、LCM Inventory、連網與 Dark Site 升級順序 |
+| [使用 Nutanix Move 從 VMware ESXi 遷移虛擬機至 AHV](./sops/nutanix/move-migration.md) | 前置條件、VirtIO、CBT／快照注意事項、Cutover 切換與回復 |
+| [安裝 Nutanix Community Edition 2.1（僅限實驗環境）](./sops/nutanix/community-edition.md) | 實驗用 CE 2.1 硬體規格、裸機安裝與叢集建立 |
+
+### Arcfra
+
+| SOP | 說明 |
+| --- | --- |
+| [部署 Arcfra ACOS 叢集與 AOC（AECP 6.3）](./sops/arcfra/aecp-install.md) | 規劃硬體與 10 Gbps 網路、安裝 ACOS 6.3.0 與部署 AOC |
+| [Arcfra AECP 6.3 安裝後基礎設定](./sops/arcfra/post-install.md) | 更新授權、VM 網路、CPU 相容性、VirtIO／VMTools、巡檢與 SMTP 告警 |
+
+### F5
+
+| SOP | 說明 |
+| --- | --- |
+| [F5 BIG-IP HA 雙機系統軟體升級](./sops/f5/bigip-ha-upgrade.md) | 核對升級路徑與 Service Check Date、備份 UCS、先升 Standby 磁區切換與退回 |
+
+### NetBackup
+
+| SOP | 說明 |
+| --- | --- |
+| [在 RHEL 安裝 NetBackup 11.3 Primary Server](./sops/netbackup/primary-server-install.md) | 設定主機名稱、`nbwebsvc`、必要 TCP 連接埠、安裝與 Catalog 備份 |
+| [NetBackup 11.3 VMware 與 SQL Server 備份還原](./sops/netbackup/vmware-and-mssql-backup.md) | VMware 保護計畫／還原，以及 SQL Server 智慧政策與 `WITH RECOVERY` 處理 |
+
+### VMware vSphere
+
+| SOP | 說明 |
+| --- | --- |
+| [為 VMware vSphere 虛擬機新增虛擬磁碟](./sops/vmware/add-virtual-disk.md) | vSphere 8.0／9.x 新增虛擬硬碟與 Linux（UUID）／Windows（PowerShell）初始化 |
 
 ---
 
