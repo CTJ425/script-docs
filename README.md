@@ -136,6 +136,18 @@ Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程
 | --- | --- |
 | [為 VMware vSphere 虛擬機新增虛擬磁碟](./sops/vmware/add-virtual-disk.md) | vSphere 8.0／9.x 新增虛擬硬碟與 Linux（UUID）／Windows（PowerShell）初始化 |
 
+### OpenShift
+
+| SOP | 說明 |
+| --- | --- |
+| [用 IPI 在 Nutanix AHV 安裝 OpenShift（含 Nutanix CSI）](./sops/openshift/nutanix-ahv-ipi.md) | OpenShift 5.0／4.22 可連網 IPI（`ccoctl` Manual 憑證、CCM ConfigMap）與 Nutanix CSI |
+
+### Cisco
+
+| SOP | 說明 |
+| --- | --- |
+| [設定 Cisco Catalyst 9500 StackWise Virtual（SVL）](./sops/cisco/c9500-stackwise-virtual.md) | 兩台 C9500／HP 事前檢查、預先 renumber、SVL／Fast Hello DAD、驗證與解除 |
+
 ---
 
 ## 腳本
