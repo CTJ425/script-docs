@@ -56,6 +56,7 @@ Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程
 | [架設 BIND 內部 DNS 伺服器](./sops/linux/bind-dns.md) | 以 `named` 架設限內網使用的遞迴兼內部權威 DNS |
 | [建立內部私有 CA 與 Apache TLS](./sops/linux/private-ca-apache-tls.md) | 建立單層內部 Root CA、簽發含 SAN 的憑證並設定 Apache `mod_ssl` |
 | [建置 Pacemaker 雙節點 VIP 高可用叢集](./sops/linux/pacemaker-vip.md) | 以 `pcs` 建立含 IPMI fencing 的雙節點 VIP 高可用叢集 |
+| [架設 RHEL 9 PXE 與 Kickstart 網路安裝伺服器](./sops/linux/rhel-pxe-kickstart.md) | 以 UEFI PXE＋HTTP＋Kickstart 建立自動化安裝伺服器（含官方範例勘誤） |
 
 ### Ceph
 
@@ -63,6 +64,11 @@ Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程
 | --- | --- |
 | [回收 Ceph RBD 空間（fstrim 與 discard）](./sops/ceph/rbd-space-reclaim.md) | 使用 `rbd du`、`fstrim` 與 `fstrim.timer` 回收 RBD 閒置空間 |
 | [處理 Ceph OSD Near Full 與 Full 告警](./sops/ceph/osd-near-full.md) | 排查 OSD 偏斜或容量不足，安全調整並還原滿載比例 |
+| [更換 Ceph 故障 OSD（cephadm）](./sops/ceph/replace-osd.md) | 分辨故障、確認資料安全、以 `ceph orch osd rm --replace` 保留 ID 更換新碟 |
+| [修復 Ceph inconsistent PG](./sops/ceph/repair-inconsistent-pg.md) | 先查不一致物件與硬碟健康再決定修復，並重新 deep scrub 驗證 |
+| [建立 Ceph Erasure-Coded Pool（給 RBD 與 CephFS）](./sops/ceph/erasure-coded-pool.md) | 建立 `k=4 m=2` EC pool、`allow_ec_overwrites` 與選用 Tentacle 最佳化 |
+| [使用 NFS 匯出 CephFS（cephadm）](./sops/ceph/cephfs-nfs-export.md) | 以 `ceph nfs` 匯出 subvolume、限制 `--client_addr` 與 `--squash` |
+| [部署 Ceph RGW 與建立 S3 使用者（cephadm）](./sops/ceph/rgw-s3.md) | 部署單站台 RGW（TLS／選用 ingress VIP）、安全建立 S3 使用者與 quota |
 
 ### NetApp
 
@@ -123,6 +129,12 @@ Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程
 | --- | --- |
 | [在 RHEL 安裝 NetBackup 11.3 Primary Server](./sops/netbackup/primary-server-install.md) | 設定主機名稱、`nbwebsvc`、必要 TCP 連接埠、安裝與 Catalog 備份 |
 | [NetBackup 11.3 VMware 與 SQL Server 備份還原](./sops/netbackup/vmware-and-mssql-backup.md) | VMware 保護計畫／還原，以及 SQL Server 智慧政策與 `WITH RECOVERY` 處理 |
+
+### VMware vSphere
+
+| SOP | 說明 |
+| --- | --- |
+| [為 VMware vSphere 虛擬機新增虛擬磁碟](./sops/vmware/add-virtual-disk.md) | vSphere 8.0／9.x 新增虛擬硬碟與 Linux（UUID）／Windows（PowerShell）初始化 |
 
 ---
 

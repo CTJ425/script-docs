@@ -26,6 +26,7 @@ const GROUP_LABELS = {
   arcfra: 'Arcfra',
   f5: 'F5',
   netbackup: 'NetBackup',
+  vmware: 'VMware vSphere',
   AI: 'AI CLI',
   container: '容器與 Kubernetes',
   script: '主機維運',
