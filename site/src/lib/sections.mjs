@@ -18,6 +18,7 @@ const GROUP_LABELS = {
   kubernetes: 'Kubernetes',
   proxmox: 'Proxmox VE',
   linux: 'Linux',
+  ceph: 'Ceph',
   windows: 'Windows',
   AI: 'AI CLI',
   container: '容器與 Kubernetes',

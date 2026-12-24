@@ -1,6 +1,6 @@
 # ivan note
 
-> 最後更新：2026-12-22
+> 最後更新：2026-12-24
 
 Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程中寫出來的腳本。
 
@@ -46,6 +46,23 @@ Ivan 的工程 Wiki：作業 SOP、原廠手冊的精簡版，以及維運過程
 | SOP | 說明 |
 | --- | --- |
 | [部署 Apollo 串流主機](./sops/proxmox/apollo-windows-vm.md) | 把 Windows VM 的串流主機換成 Apollo，並自動設定 DPI |
+
+### Linux
+
+| SOP | 說明 |
+| --- | --- |
+| [設定 chrony 時間同步](./sops/linux/chrony.md) | 設定 RHEL 9 家族 chrony 用戶端指向內部 NTP 伺服器 |
+| [設定 Linux NIC Bonding（nmcli）](./sops/linux/nic-bonding.md) | 使用 `nmcli` 建立 `active-backup` 或 `802.3ad` 網路介面彙總 |
+| [架設 BIND 內部 DNS 伺服器](./sops/linux/bind-dns.md) | 以 `named` 架設限內網使用的遞迴兼內部權威 DNS |
+| [建立內部私有 CA 與 Apache TLS](./sops/linux/private-ca-apache-tls.md) | 建立單層內部 Root CA、簽發含 SAN 的憑證並設定 Apache `mod_ssl` |
+| [建置 Pacemaker 雙節點 VIP 高可用叢集](./sops/linux/pacemaker-vip.md) | 以 `pcs` 建立含 IPMI fencing 的雙節點 VIP 高可用叢集 |
+
+### Ceph
+
+| SOP | 說明 |
+| --- | --- |
+| [回收 Ceph RBD 空間（fstrim 與 discard）](./sops/ceph/rbd-space-reclaim.md) | 使用 `rbd du`、`fstrim` 與 `fstrim.timer` 回收 RBD 閒置空間 |
+| [處理 Ceph OSD Near Full 與 Full 告警](./sops/ceph/osd-near-full.md) | 排查 OSD 偏斜或容量不足，安全調整並還原滿載比例 |
 
 ---
 
